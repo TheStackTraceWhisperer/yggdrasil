@@ -1,5 +1,6 @@
 package com.treegrid.collab;
 
+import com.treegrid.collab.document.persistence.SqliteDocStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
