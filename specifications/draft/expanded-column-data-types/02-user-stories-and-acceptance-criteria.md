@@ -1,6 +1,6 @@
 # 02 — User Stories & Acceptance Criteria (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D12` in [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md).
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D14` in [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md).
 
 ---
 
@@ -126,12 +126,20 @@
 - **Given** a cell holds `"javascript:alert(1)"` or `"data:text/html,..."`,
   **Then** validation fails **and** view mode **never** renders an `href` (renders inert plain text instead).
 
-#### `US-CDT-08` — `percentage` Column Type *(Tier-2 Candidate)*
-> **As a** project lead, **I want** a `percentage` column with an inline visual progress bar, **so that** I can scan completion levels across a tree quickly.
+#### `US-CDT-08` — `percentage` Column Type *(Tier-2 Candidate — Draft / Proposed, Not Accepted)*
+> **As a** project lead, **I want** a `percentage` column with selectable rendering options (numeric-only `"100%"` or a combined progress bar + numeric label), **so that** I can either keep columns ultra-compact or scan completion levels visually across a tree.
 
-- **Given** a column configured with `type: "percentage"` (default `minNum: "0"`, `maxNum: "100"`, optional `integerOnly`, `decimals`),
-  **When** a cell holds `"75"`,
-  **Then** it renders `"75%"` with a subtle inline fill bar clamped to `[0%, 100%]`, validates bounds, and sorts numerically.
+> *Draft note:* Both rendering options below are **proposed candidates (not accepted)** pending grooming decisions **`D8`** and **`D13`**.
+
+- **Given** a column configured with `type: "percentage"` (default `minNum: "0"`, `maxNum: "100"`, optional `integerOnly`, `decimals`, and proposed `displayMode`: `"numeric"` \| `"bar-numeric"`),
+  **When** `displayMode` is `"numeric"` *(proposed option)* and a cell holds `"100"` (or `"75"`),
+  **Then** the cell displays only the formatted numeric percentage label (e.g., `"100%"` / `"75%"`, respecting `decimals`), with no progress bar chrome.
+- **Given** `displayMode` is `"bar-numeric"` *(proposed option)* and a cell holds `"100"` (or `"75"`),
+  **When** the cell renders in a standard-width column,
+  **Then** it displays an inline horizontal progress bar (visual fill clamped to `[0%, 100%]`) combined with the formatted numeric percentage label (e.g., inline bar + `"100%"` / `"75%"`).
+- **Given** either proposed `displayMode` is active,
+  **When** cells are persisted, validated, sorted, or exported to CSV,
+  **Then** the underlying cell storage (e.g., `"75"`, `"100"`), numeric bounds validation, numeric sorting, and plain-numeric CSV export remain identical regardless of rendering option.
 
 #### `US-CDT-09` — `duration` & `currency` Column Types *(Tier-2 Candidates)*
 > **As an** ops or finance stakeholder, **I want** `duration` (effort/SLA time) and `currency` (monetary value) column types, **so that** estimates and budgets validate, format cleanly, and sort by true magnitude.
@@ -179,6 +187,24 @@
 - **Given** `set_column_schema` is called with invalid type-specific bounds (e.g., `minDateTime > maxDateTime`, `minSelections > maxSelections`, invalid `currencyCode`, unsafe `pattern`, unknown `type`),
   **Then** it rejects with `INVALID_ARGUMENT` without mutating state.
 
+#### `US-CDT-13` — Human-Facing View-Masked Cell Rendering *(Draft / Proposed — Not Accepted; Visual-Only)*
+> **As a** human collaborator sharing my screen or viewing a sheet in a shared room, **I want** optional view-masked cell rendering for a column, **so that** values are visually obscured in the browser UI without changing how data is stored or exposed over MCP.
+
+> [!IMPORTANT]
+> **Strict Scope Boundary:** View-masking is **strictly a human visual rendering feature** in the browser UI. Storage-layer masking/encryption (`NG-CDT-11`) and MCP API masking/redaction (`NG-CDT-12`) are **explicitly excluded non-goals**.
+
+- **Given** a column has a proposed `viewMask` display option configured (candidates, pending `D14`: `"none"` default, `"full"` e.g. `••••••••`, `"last4"` e.g. `••••1234`, or type-aware partial mask e.g. `a***@example.com` for `email`),
+  **When** a non-empty cell renders in view mode,
+  **Then** the browser displays the masked placeholder instead of the raw text.
+- **Given** a cell is blank (`""` or missing),
+  **Then** it renders as visually blank (no mask dots fabricated for empty cells).
+- **Given** a human wants to inspect or edit a masked cell,
+  **When** they use the reveal interaction chosen in `D14` (e.g., per-cell reveal eye toggle, column-level peek toggle, or entering edit mode),
+  **Then** the raw value is temporarily revealed locally without mutating the document or sending any WebSocket/MCP op.
+- **Given** a column has view-masking enabled,
+  **When** data is persisted in SQLite (`documents.snapshot_json`, `doc_ops`), broadcast over WebSocket (`/ws/doc/{docId}`), validated, sorted, or read/written through MCP tools/resources,
+  **Then** the **unmasked canonical values** are preserved and returned unchanged (`NG-CDT-11`, `NG-CDT-12`).
+
 ---
 
 ## 3. Canonical Schema & Cell Value Reference *(Draft — Pending `D1`–`D4`, `D9`)*
@@ -195,7 +221,7 @@
 | `dateTimeRange` | `precision?`, `timezoneMode?`, `minDateTime?`, `maxDateTime?`, `allowOpenEnded?`, `minDurationMinutes?`, `maxDurationMinutes?` | `"2026-12-20T02:00Z/2026-12-20T04:30Z"` | `Dec 20 02:00 – 04:30 UTC · 2h 30m` | `(startInstant, endInstant)` |
 | `enumSet` | `enumOptions[]`, `minSelections?`, `maxSelections?`, `allowCustomValues?`, `optionColors?` | `"SOC2,PCI"` *(delimiter open in `D4`)* | Pills: `SOC2` `PCI` | Canonical sorted / count / `localeCompare` |
 | `url` *(T2)* | `allowedDomains?` | `"https://example.com/runbook"` | Link: `example.com/runbook` | `localeCompare` |
-| `percentage` *(T2)* | `minNum?` (`"0"`), `maxNum?` (`"100"`), `integerOnly?`, `decimals?` | `"75"` | Bar + `75%` | `double` |
+| `percentage` *(T2)* | `minNum?` (`"0"`), `maxNum?` (`"100"`), `integerOnly?`, `decimals?`, `displayMode?` (`"numeric"` \| `"bar-numeric"`, *proposed — `D13`*) | `"100"` / `"75"` | `100%` / `75%` *(`numeric`)* or Bar + `100%` / `75%` *(`bar-numeric`)* | `double` |
 | `duration` *(T2)* | `displayUnit?`, `minSeconds?`, `maxSeconds?` | `"PT2H30M"` | `2h 30m` | Elapsed seconds |
 | `currency` *(T2)* | `currencyCode`, `decimals?`, `minNum?`, `maxNum?` | `"1250.50"` | `$1,250.50` | `BigDecimal` |
 | `email` *(T2)* | `allowedDomains?` | `"alice@example.com"` | Link: `alice@example.com` | `localeCompare` |

@@ -1,6 +1,6 @@
 # 04 — Edge Cases & Error Handling (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Exact responses for choices marked `D1`–`D12` will be finalized during grooming.
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Exact responses for choices marked `D1`–`D14` will be finalized during grooming.
 
 ---
 
@@ -15,7 +15,7 @@ This specification reuses the existing error contract from [`SPEC-MCP-001`](../.
 
 ---
 
-## 2. Draft Edge Case Matrix (`EC-CDT-01`–`EC-CDT-22`)
+## 2. Draft Edge Case Matrix (`EC-CDT-01`–`EC-CDT-24`)
 
 ### Category A: Backward Compatibility & Type Transitions
 
@@ -55,6 +55,7 @@ This specification reuses the existing error contract from [`SPEC-MCP-001`](../.
 | **EC-CDT-17** | **`allowedDomains` spoofing (`evil-example.com` or `example.com.attacker.com` matching `example.com`)** | Naive `.endsWith("example.com")` or substring check is bypassable. | Compare lowercase hostname: `host.equals(domain) \|\| host.endsWith("." + domain)`. | Subdomain allowed cleanly; lookalike hosts rejected. |
 | **EC-CDT-18** | **Floating-point precision drift in `currency` & `percentage` (`0.1 + 0.2`, `"100.0000001"`, `"-0"`, scientific notation `"1e5"`)** | JS IEEE-754 doubles can introduce rounding artifacts in totals/formatting. | Use `BigDecimal` on Java backend and strict finite decimal regex (with optional `decimals` check) on both sides. Format display cleanly without mutating stored precision unless specified. | Accurate bounds checks and clean formatting. |
 | **EC-CDT-19** | **Catastrophic backtracking (ReDoS) from user/agent-supplied `pattern` regex on `freeform`** | Malicious or accidental nested quantifier regex (e.g., `(a+)+$`) freezes browser main thread or JVM. | Pending **`D12`**: enforce max regex length (e.g., 128 chars), reject dangerous nested-quantifier shapes, or restrict to linear-time / RE2-safe subset with error code `INVALID_ARGUMENT`. | Safe schema rejection before execution. |
+| **EC-CDT-23** | **`percentage` `displayMode` edge cases: out-of-range values (`-10`, `125`), narrow columns, unknown mode, or theme contrast** *(Draft / proposed — `D13`)* | An un-clamped progress bar overflows its cell container; in narrow columns a bar crowds out the `"100%"` label; hardcoded bar colors lose contrast on light/high-contrast themes. | Clamp visual bar fill strictly to `[0%, 100%]` while still displaying the true formatted numeric value (e.g., `-10%`, `125%`, flagging bounds violations per `strictValidation`); hide/collapse the bar gracefully below a min column width so numeric `"100%"` stays legible; reject unknown `displayMode` values on schema save with `INVALID_ARGUMENT`; style track/fill using semantic theme tokens (`SPEC-UI-THEME-001`). | Safe visual clamp, legible numeric fallback, and theme-consistent contrast. |
 
 ### Category E: Sorting, Filtering, Export & Live Concurrency
 
@@ -63,3 +64,4 @@ This specification reuses the existing error contract from [`SPEC-MCP-001`](../.
 | **EC-CDT-20** | **Sorting a typed column that contains mixed valid and invalid legacy strings (e.g., `"TBD"` in a `dateRange` or `number` column)** | Naive `parse()` returning `NaN`/`null` breaks comparator transitivity (`sort()`). | Define total strict weak ordering: (1) valid parsed values sorted by semantic key, (2) invalid non-blank strings sorted alphabetically after valid values, (3) blanks always last (regardless of asc/desc). | Deterministic, non-crashing sort order. |
 | **EC-CDT-21** | **Editing `dateRange`/`dateTimeRange`/`enumSet` cell while a peer modifies the same row (or during `editingCell != null`)** | Popover editors could lose focus or close unexpectedly when remote `SET_CELL` arrives (`pendingGridRender` quirk noted in `SPEC-MCP-001` `EC-04`). | Mount range/multi-select popovers cleanly (like `filterPopover` on `body`), guard against DOM teardown while `editingCell != null`, and flush pending remote renders on commit/cancel. | Editor stays responsive without losing drafts; last-write-wins commits cleanly. |
 | **EC-CDT-22** | **Very wide `enumSet` cell with 20+ selected tags or long descriptions pushing row height / `2 MB` WS limit** | Unbounded chips break single-line `36px` row height (`SPEC-TVM-001`) and inflate snapshots. | Truncate display with `+N` overflow chip (+ full tooltip) inside compact rows; coordinate multi-line wrapping with `SPEC-TVM-001` `D8`; existing `PAYLOAD_TOO_LARGE` (`2 MB`) guard continues protecting snapshots. | Layout stays clean; snapshot limit enforced. |
+| **EC-CDT-24** | **Human view-masked cell rendering edge cases: blanks, short strings in `last4`, invalid `viewMask`, tooltips, filters, CSV export, and editing** *(Draft / proposed — `D14`, visual-only)* | Blank cells could display fake dots; `"123"` in `last4` would leak the entire value; hover tooltips/filter popovers/CSV could surprise users; users may mistake visual masking for security. | Keep blank cells visually blank (no mask placeholder); mask strings shorter than 4 chars (or local-part length 1 in `email`) fully rather than revealing them; reject unknown `viewMask` values with `INVALID_ARGUMENT` if stored on schema; clearly label the UI option as **display-only (not encrypted / not masked in storage or MCP)**; finalize filter/tooltip/CSV behavior in `D14`. | Consistent visual-only masking with zero misleading security claims. |

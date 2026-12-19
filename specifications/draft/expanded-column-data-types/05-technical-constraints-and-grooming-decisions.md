@@ -1,6 +1,6 @@
 # 05 — Technical Constraints & Grooming Decisions (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). All decisions (`D1`–`D12`) are **open for discussion**. No source code changes should be made until approved.
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). All decisions (`D1`–`D14`) are **open for discussion**. No source code changes should be made until approved.
 
 ---
 
@@ -13,10 +13,12 @@
   - Keep `column.hidden` and `node.expanded` strictly browser-local.
   - Preserve `strictValidation=false` default with `validationWarnings[]` and `strictValidation=true` rejection with `SCHEMA_VALIDATION_FAILED`.
   - Respect `SheetSchemaValidator.normalizeCellValue` (`EC-14`) unless `D1` explicitly changes cell encoding.
+  - **Visual-Only Masking Boundary:** Proposed view-masked rendering (`US-CDT-13`, `D14`) runs strictly in the browser rendering layer—zero encryption/redaction in SQLite, WebSocket, or MCP APIs (`NG-CDT-11`, `NG-CDT-12`).
 - **Frame & Storage Limits:** All persisted document snapshots and WS frames remain subject to `MAX_WS_BUFFER_BYTES = 2 MB` (`WebSocketConfig.java:13`) and MCP resource cap `1 MB`.
 - **Alignment With Sibling Draft Specs:**
   - **`SPEC-TVM-001` (Table View Model):** Multi-chip wrapping in `enumSet` and tall-row layout interact with `SPEC-TVM-001` `D8` (wrapping trigger) and column auto-fit width calculations (`US-TVM-05`).
   - **`SPEC-UI-VIS-001` (UI Visuals & Presence):** New popover editors should reuse the existing `editingCell` / `pendingGridRender` lifecycle so remote peer edit flashes and synthetic MCP cursors never clobber an open range/tag picker.
+  - **`SPEC-UI-THEME-001` (UI Style Themes):** If `percentage` `bar-numeric` rendering (`D13`) is accepted, progress-bar track and fill colors must use semantic CSS theme tokens so contrast stays legible across dark, light, and high-contrast themes.
 
 ---
 
@@ -80,3 +82,10 @@
 - [ ] **D10 — Legacy `boolean` Normalization:** Canonicalize `"yes"`/`"no"`/`"1"`/`"0"` to `"true"`/`"false"` on write/filter (or only group them inside the filter popover)? Display blank `""` explicitly as `—` instead of unchecked `"false"`?
 - [ ] **D11 — `optionColors` Palette:** Reuse the existing semantic CSS token names (`emerald`, `accent`/`blue`, `amber`, `rose`, `sky`, `slate`, `violet`) rather than arbitrary hex codes so dark/light themes stay legible?
 - [ ] **D12 — Safe Regex Guard for `freeform.pattern`:** If `pattern` is approved in `D8`, cap length (e.g., `128` chars) and restrict to a ReDoS-safe subset (or validate with timeout/RE2-compatible library)?
+- [ ] **D13 — `percentage` Rendering Options *(Draft / Proposed — Not Accepted)*:** If `percentage` is approved in `D8`, which rendering options should be supported and which should be default?
+  - **Option 1 (`"numeric"`):** Numeric text only (e.g., `"100%"`, `"75%"`).
+  - **Option 2 (`"bar-numeric"`):** Inline horizontal progress bar combined with numeric text (e.g., bar + `"100%"`, `"75%"`).
+  - *Also confirm:* Should `displayMode` be stored on the shared `columnSchemas[colKey]` (consistent across collaborators & MCP) or as a browser-local display preference, and what min column width collapses the bar back to `"100%"` numeric-only?
+- [ ] **D14 — Human View-Masked Cell Rendering *(Draft / Proposed — Not Accepted; Visual-Only)*:** Should columns offer display-only masking for human viewing (strictly excluding storage/MCP masking per `NG-CDT-11`, `NG-CDT-12`)?
+  - **Candidate mask styles:** `"none"` (default), `"full"` (`••••••••`), `"last4"` (`••••1234`), and type-aware partial mask (e.g., `a***@example.com` for `email`).
+  - *Also confirm:* (a) reveal UX (per-cell eye toggle vs. column-level peek toggle vs. reveal on edit mode), (b) whether the mask setting is a shared `columnSchemas` display hint or a strictly browser-local toggle, and (c) whether filter popover / CSV export show raw values or masked values (with clear notice that masking is visual-only).

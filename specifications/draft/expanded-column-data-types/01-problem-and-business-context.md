@@ -1,6 +1,6 @@
 # 01 — Problem & Business Context (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). No application code changes should be made until grooming decisions (`D1`–`D12`) are signed off.
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). No application code changes should be made until grooming decisions (`D1`–`D14`) are signed off.
 
 ---
 
@@ -12,7 +12,7 @@ Tree-Grid already stores hierarchical multi-sheet operational trackers (rollout 
 2. **Multi-label classification is missing.** `enum` allows only a single value per cell. Real trackers need multi-select tags (`enumSet`) such as affected services, compliance controls, regions, or blocker categories—with pill rendering and per-option filtering.
 3. **High-value domain fields rely on `freeform` text.** URLs, completion percentages, effort durations, monetary amounts, and owner emails have no specialized input controls, validation, safe link rendering, or numeric formatting/sorting.
 4. **Client and server validation already drift on existing types.** Browser JS validation (`index.html:2059-2117`) and Java MCP validation (`SheetSchemaValidator.java`) are hand-mirrored separately, producing four concrete parity quirks today (documented in Section 2.3).
-5. **Cross-cutting schema metadata does not exist.** Columns cannot be marked `required`, given a `defaultValue`, annotated with a `description` (for human tooltips and AI agent guidance), or styled with schema-driven `optionColors` (pill styling is hardcoded to `status` and `env`).
+5. **Cross-cutting schema metadata does not exist.** Columns cannot be marked `required`, given a `defaultValue`, annotated with a `description` (for human tooltips and AI agent guidance), styled with schema-driven `optionColors` (pill styling is hardcoded to `status` and `env`), or visually masked for human screen-sharing hygiene.
 
 **Goal:** Document the exact current baseline, fix existing parity gaps, establish a clean extensible type-registry model, and propose Tier-1 (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`) plus Tier-2 domain column types that preserve Tree-Grid's zero-build-step frontend, SQLite simplicity, and `SPEC-MCP-001` interoperability.
 
@@ -110,8 +110,9 @@ flowchart LR
 2. **Project / Roadmap Scheduling (`dateRange`):** Product teams attach target execution spans (e.g., Q1 sprint `"2026-01-05/2026-01-19"`) or open-ended milestones (`"2026-02-01/"`), showing compact day counts (`15d`) and finding all initiatives active on a given date.
 3. **Cross-Cutting Tagging & Impact Scoping (`enumSet`):** Platform engineers tag rows with multiple impacted services (`["auth", "gateway", "billing"]`), compliance controls (`["SOC2", "PCI"]`), or regions (`["us-east", "eu-west"]`) with colored chips and filter by `Match Any` or `Match All`.
 4. **Incident & Change Audit Timelines (`dateTime`):** Teams track `detectedAt`, `mitigatedAt`, and `slaDuration` (`duration`) with strict UTC or explicit-offset consistency across distributed teams.
-5. **Portfolio & Vendor Tracking (`url`, `percentage`, `currency`, `email`):** Leadership tracks percent complete with inline bars, budget impact formatted in USD/EUR with numeric sorting, ticket/runbook links safely rendered as clickable anchors, and escalation emails.
+5. **Portfolio & Vendor Tracking (`url`, `percentage`, `currency`, `email`):** Leadership tracks percent complete (with proposed numeric `"100%"` or combined progress bar + numeric rendering, open in `D13`), budget impact formatted in USD/EUR with numeric sorting, ticket/runbook links safely rendered as clickable anchors, and escalation emails.
 6. **Data Quality & Required Fields (`required`, `defaultValue`, `description`):** Teams mark critical columns like `Owner` or `Target Window` as `required` so missing values surface non-blocking warnings in the UI and can be audited via `search_nodes(onlyInvalid=true)`.
+7. **Screen-Sharing Hygiene (Proposed Human View-Masking, `D14`):** Presenters visually mask sensitive-looking columns (e.g., emails, amounts, reference IDs) in the browser UI during meetings or screen-shares without altering stored data, WebSocket payloads, or MCP API behavior (`NG-CDT-11`, `NG-CDT-12`).
 
 ---
 
