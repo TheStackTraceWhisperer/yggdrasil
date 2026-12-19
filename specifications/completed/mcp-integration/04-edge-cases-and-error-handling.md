@@ -96,7 +96,7 @@ Returned inside `CallToolResult` so LLMs receive structured, actionable feedback
 | **EC-17** | **Reading or mutating an unseeded `docId`** | `DocWebSocketHandler` silently drops ops when `currentOpt.isEmpty()`. | Return explicit `DOC_NOT_FOUND` suggesting `create_document` or `list_documents`. Never silently drop a mutation and return `ok: true`. | `DOC_NOT_FOUND`. |
 | **EC-18** | **Deleting the last remaining sheet** | `applyDeleteSheet` checks `sheets.size() <= 1` and returns `false`. | Translate to explicit structured error. | `LAST_SHEET_PROTECTED`. |
 | **EC-19** | **Blank or whitespace-only sheet name** | `applyRenameSheet` trims and returns `false` if empty; `applyAddSheet` does not validate `name`. | Trim `name` on both `add_sheet` and `rename_sheet`; reject empty result (and cap length, e.g., 100 chars). | `INVALID_ARGUMENT`. |
-| **EC-20** | **Malformed or adversarial `docId` (`../`, `/`, spaces, URL-encoded traversal, >128 chars)** | `DocWebSocketHandler.extractDocId` does `lastIndexOf('/')` with zero validation; `DocController` accepts any path variable. | Enforce allowlist regex `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$` on all MCP tools/resources accepting `docId` (and apply consistently in `DocService`). | `INVALID_DOC_ID`. |
+| **EC-20** | **Malformed or adversarial `docId` (`../..`, `/`, spaces, URL-encoded traversal, >128 chars)** | `DocWebSocketHandler.extractDocId` does `lastIndexOf('/')` with zero validation; `DocController` accepts any path variable. | Enforce allowlist regex `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$` on all MCP tools/resources accepting `docId` (and apply consistently in `DocService`). | `INVALID_DOC_ID`. |
 
 ### Category E: Scale, Batching & Persistence
 

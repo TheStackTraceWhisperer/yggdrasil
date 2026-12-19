@@ -15,7 +15,7 @@
 
 This specification defines what is required to expose the **Tree-Grid Collaborative Application** through the **Model Context Protocol (MCP)** so AI assistants and automated workflows can discover, read, query, create, and mutate hierarchical multi-sheet documents safely—while staying **fully synchronized in real time** with human collaborators connected over WebSocket (`/ws/doc/{docId}`).
 
-**Core Architectural Decision:** Embed the MCP server directly inside the existing Spring Boot Servlet WebMVC process on port `9090` (endpoint `/mcp`), backed by a newly extracted shared `DocService` that centralizes room locking, in-memory state caching, optimistic revision tracking, SQLite WAL persistence, and live WebSocket broadcasting. Clients that only support `stdio` connect via an HTTP-to-stdio bridge (e.g., `mcp-remote`) rather than opening `treegrid.sqlite` directly.
+**Core Architectural Decision:** Embed the MCP server directly inside the existing Spring Boot Servlet WebMVC process on port `9090` (endpoint `/mcp`), backed by a newly extracted shared `DocService` that centralizes room locking, in-memory state caching, optimistic revision tracking, SQLite WAL persistence, and live WebSocket broadcasting. Clients that only support `stdio` connect via an HTTP-to-stdio bridge (e.g., `mcp-remote`) rather than opening `../../../treegrid.sqlite` directly.
 
 Delivered across Phases 1–3 on `2026-12-19`; these documents serve as the implemented engineering contract.
 

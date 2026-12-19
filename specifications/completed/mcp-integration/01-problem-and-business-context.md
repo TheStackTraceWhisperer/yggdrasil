@@ -5,7 +5,7 @@
 The Tree-Grid collaborative application stores structured, multi-sheet hierarchical data (roadmaps, service inventories, rollout trackers, environment checklists) with optional typed column schemas (`freeform`, `number`, `enum`, `date`, `boolean`). However, in its current POC state (`v0.1.0`):
 
 1. **No programmatic interface exists.** `DocController.java` exposes only two HTML routes (`/` and `/doc/{docId}`). Every read and write happens exclusively through the browser SPA talking over a custom JSON WebSocket protocol (`/ws/doc/{docId}`).
-2. **AI agents and automation cannot participate safely.** External LLMs, IDE coding agents, and workflow scripts cannot inspect documents, query subtrees, or update cells without either brittle browser automation or direct writes to `treegrid.sqlite`.
+2. **AI agents and automation cannot participate safely.** External LLMs, IDE coding agents, and workflow scripts cannot inspect documents, query subtrees, or update cells without either brittle browser automation or direct writes to `../../../treegrid.sqlite`.
 3. **Direct SQLite access is unsafe and breaks live collaboration.** Bypassing the Spring Boot JVM collides with `spring.datasource.hikari.maximum-pool-size=1`, risks stale overwrites against `DocWebSocketHandler.roomStates` (in-memory cache), skips `DocRoomEngine` sanitization, and never broadcasts mutations to open browser sessions.
 4. **No document discovery or server-side creation exists.** Documents are lazily seeded only when the first browser sends `INIT_SEED`, and there is no API to list existing `docId`s.
 
@@ -20,8 +20,8 @@ The existing POC is a compact, single-JVM Spring Boot `3.4.1` (Java `21`) servic
 - **HTTP Layer (`DocController.java`):** Redirects `/` → `/doc/default` and forwards `/doc/{docId}` → `/index.html`.
 - **WebSocket Layer (`WebSocketConfig.java`, `DocWebSocketHandler.java`):** Serves `/ws/doc/{docId}` with `.setAllowedOrigins("*")`, `2 MB` max buffer, and `5 s` send timeout. Privately owns `rooms`, `roomStates`, and `roomLocks`.
 - **Mutation Engine (`DocRoomEngine.java`):** Stateless JSON transformer over `{ "sheets": [...] }` implementing `sanitizeFullState` and 10 discrete operations: `SET_CELL`, `INSERT_NODE`, `SET_PARENT`, `SWAP_NODES`, `DELETE_NODES`, `SYNC_COLUMNS`, `SET_SCHEMA`, `ADD_SHEET`, `RENAME_SHEET`, `DELETE_SHEET`. Strips local-only `expanded`.
-- **Persistence (`SqliteDocStore.java`):** SQLite WAL database (`treegrid.sqlite`) with two tables: `documents(id, snapshot_json, updated_at)` and `doc_ops(seq, doc_id, payload_json, ts)`.
-- **Frontend (`src/main/resources/static/index.html`):** Single-file SPA with multi-sheet tabs, tree indent/outdent/reorder, hierarchy-aware filtering/sorting, non-blocking schema validation, and peer presence/cursor highlights.
+- **Persistence (`SqliteDocStore.java`):** SQLite WAL database (`../../../treegrid.sqlite`) with two tables: `documents(id, snapshot_json, updated_at)` and `doc_ops(seq, doc_id, payload_json, ts)`.
+- **Frontend (`../../../src/main/resources/static/index.html`):** Single-file SPA with multi-sheet tabs, tree indent/outdent/reorder, hierarchy-aware filtering/sorting, non-blocking schema validation, and peer presence/cursor highlights.
 
 ### Architecture Comparison: Current POC vs. Target MCP Integration
 
