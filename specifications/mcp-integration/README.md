@@ -3,8 +3,8 @@
 | Field | Value |
 | :--- | :--- |
 | **Specification ID** | `SPEC-MCP-001` |
-| **Version** | `1.0.0-draft` |
-| **Status** | Draft — Ready for Review & Sign-Off |
+| **Version** | `1.0.0` |
+| **Status** | Delivered (`2026-12-19`) |
 | **Date** | `2026-12-19` |
 | **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`) |
 | **Transport (v1)** | Embedded MCP **Streamable HTTP** at `http://<host>:9090/mcp` |
@@ -17,7 +17,7 @@ This specification defines what is required to expose the **Tree-Grid Collaborat
 
 **Core Architectural Decision:** Embed the MCP server directly inside the existing Spring Boot Servlet WebMVC process on port `9090` (endpoint `/mcp`), backed by a newly extracted shared `DocService` that centralizes room locking, in-memory state caching, optimistic revision tracking, SQLite WAL persistence, and live WebSocket broadcasting. Clients that only support `stdio` connect via an HTTP-to-stdio bridge (e.g., `mcp-remote`) rather than opening `treegrid.sqlite` directly.
 
-No existing application source code is modified by this specification; these documents serve as the engineering contract for implementation.
+Delivered across Phases 1–3 on `2026-12-19`; these documents serve as the implemented engineering contract.
 
 ---
 

@@ -3,6 +3,8 @@ package com.treegrid.collab;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -15,24 +17,21 @@ import java.net.URI;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReentrantLock;
 
 @Component
-public class DocWebSocketHandler extends TextWebSocketHandler {
+public class DocWebSocketHandler extends TextWebSocketHandler implements DocRoomBroadcaster {
+    private static final Logger log = LoggerFactory.getLogger(DocWebSocketHandler.class);
     private static final int SEND_TIME_LIMIT_MS = 5000;
     private static final int BUFFER_SIZE_LIMIT_BYTES = 2 * 1024 * 1024;
 
-    private final SqliteDocStore store;
-    private final DocRoomEngine engine;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final DocService docService;
+    private final ObjectMapper mapper;
 
     private final ConcurrentHashMap<String, Map<String, WebSocketSession>> rooms = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, ObjectNode> roomStates = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, ReentrantLock> roomLocks = new ConcurrentHashMap<>();
 
-    public DocWebSocketHandler(SqliteDocStore store, DocRoomEngine engine) {
-        this.store = store;
-        this.engine = engine;
+    public DocWebSocketHandler(DocService docService, ObjectMapper mapper) {
+        this.docService = docService;
+        this.mapper = mapper;
     }
 
     @Override
@@ -43,21 +42,20 @@ public class DocWebSocketHandler extends TextWebSocketHandler {
         );
         rooms.computeIfAbsent(docId, k -> new ConcurrentHashMap<>()).put(rawSession.getId(), safeSession);
 
-        ReentrantLock lock = roomLocks.computeIfAbsent(docId, k -> new ReentrantLock());
-        ObjectNode snapshotNode;
-        lock.lock();
+        Optional<ObjectNode> snapshotOpt;
         try {
-            snapshotNode = getOrLoadRoomState(docId).orElse(null);
-        } finally {
-            lock.unlock();
+            snapshotOpt = docService.getSnapshotForWsInit(docId);
+        } catch (CorruptDocumentException e) {
+            log.error("WS INIT failed for corrupt docId={}: {}", docId, e.getMessage());
+            snapshotOpt = Optional.empty();
         }
 
         ObjectNode initMsg = mapper.createObjectNode();
         initMsg.put("op", "INIT");
         initMsg.put("docId", docId);
         initMsg.put("clientId", rawSession.getId());
-        if (snapshotNode != null) {
-            initMsg.set("state", snapshotNode.deepCopy());
+        if (snapshotOpt.isPresent()) {
+            initMsg.set("state", snapshotOpt.get());
         } else {
             initMsg.putNull("state");
         }
@@ -75,46 +73,20 @@ public class DocWebSocketHandler extends TextWebSocketHandler {
 
         if ("CURSOR".equals(op) && json instanceof ObjectNode cursorMsg) {
             cursorMsg.put("clientId", rawSession.getId());
-            broadcastToOthers(docId, rawSession.getId(), mapper.writeValueAsString(cursorMsg));
+            broadcastToRoom(docId, rawSession.getId(), mapper.writeValueAsString(cursorMsg));
             return;
         }
 
-        ReentrantLock lock = roomLocks.computeIfAbsent(docId, k -> new ReentrantLock());
-        lock.lock();
         try {
-            Optional<ObjectNode> currentOpt = getOrLoadRoomState(docId);
-
             if ("INIT_SEED".equals(op) && json.has("state")) {
-                if (currentOpt.isEmpty()) {
-                    ObjectNode seeded = engine.sanitizeFullState(json.get("state"), mapper);
-                    roomStates.put(docId, seeded);
-                    store.saveSnapshotAndAppendOp(docId, mapper.writeValueAsString(seeded), payload);
-
-                    ObjectNode syncMsg = mapper.createObjectNode();
-                    syncMsg.put("op", "SYNC_FULL");
-                    syncMsg.set("state", seeded.deepCopy());
-                    broadcastToOthers(docId, rawSession.getId(), mapper.writeValueAsString(syncMsg));
-                } else {
-                    WebSocketSession caller = getDecoratedSession(docId, rawSession.getId());
-                    if (caller != null) {
-                        ObjectNode syncMsg = mapper.createObjectNode();
-                        syncMsg.put("op", "SYNC_FULL");
-                        syncMsg.set("state", currentOpt.get().deepCopy());
-                        sendSafe(caller, mapper.writeValueAsString(syncMsg));
-                    }
-                }
+                docService.handleWsInitSeed(docId, rawSession.getId(), json.get("state"), payload);
                 return;
             }
-
-            if (currentOpt.isPresent()) {
-                ObjectNode docRoot = currentOpt.get();
-                if (engine.applyOperation(docRoot, json)) {
-                    store.saveSnapshotAndAppendOp(docId, mapper.writeValueAsString(docRoot), payload);
-                    broadcastToOthers(docId, rawSession.getId(), payload);
-                }
-            }
-        } finally {
-            lock.unlock();
+            docService.handleWsOperation(docId, rawSession.getId(), json, payload);
+        } catch (CorruptDocumentException e) {
+            log.error("Refusing WS op={} on corrupt docId={}: {}", op, docId, e.getMessage());
+        } catch (DocServiceException e) {
+            log.warn("Rejected WS op={} docId={} code={}: {}", op, docId, e.getCode(), e.getMessage());
         }
     }
 
@@ -129,52 +101,48 @@ public class DocWebSocketHandler extends TextWebSocketHandler {
             leftMsg.put("op", "PEER_LEFT");
             leftMsg.put("clientId", rawSession.getId());
             try {
-                broadcastToOthers(docId, rawSession.getId(), mapper.writeValueAsString(leftMsg));
+                broadcastToRoom(docId, rawSession.getId(), mapper.writeValueAsString(leftMsg));
             } catch (IOException ignored) {
             }
 
             if (peers.isEmpty()) {
-                ReentrantLock lock = roomLocks.get(docId);
-                if (lock != null && lock.tryLock()) {
-                    try {
-                        if (peers.isEmpty()) {
-                            rooms.remove(docId);
-                            roomStates.remove(docId);
-                            roomLocks.remove(docId);
-                        }
-                    } finally {
-                        lock.unlock();
-                    }
-                }
+                rooms.remove(docId, peers);
+                docService.evictCachedState(docId);
             } else {
                 broadcastPeerCount(docId);
             }
         }
     }
 
-    private Optional<ObjectNode> getOrLoadRoomState(String docId) {
-        ObjectNode cached = roomStates.get(docId);
-        if (cached != null) {
-            return Optional.of(cached);
+    @Override
+    public void broadcastToRoom(String docId, String excludeSessionId, String payloadJson) {
+        Map<String, WebSocketSession> peers = rooms.get(docId);
+        if (peers == null) {
+            return;
         }
-        Optional<String> fromDb = store.loadSnapshot(docId);
-        if (fromDb.isEmpty()) {
-            return Optional.empty();
-        }
-        try {
-            JsonNode parsed = mapper.readTree(fromDb.get());
-            if (parsed instanceof ObjectNode obj) {
-                roomStates.put(docId, obj);
-                return Optional.of(obj);
+        for (Map.Entry<String, WebSocketSession> entry : peers.entrySet()) {
+            if (excludeSessionId == null || !entry.getKey().equals(excludeSessionId)) {
+                sendSafe(entry.getValue(), payloadJson);
             }
-        } catch (IOException ignored) {
         }
-        return Optional.empty();
     }
 
-    private WebSocketSession getDecoratedSession(String docId, String sessionId) {
+    @Override
+    public void sendToSession(String docId, String sessionId, String payloadJson) {
         Map<String, WebSocketSession> peers = rooms.get(docId);
-        return peers != null ? peers.get(sessionId) : null;
+        if (peers == null) {
+            return;
+        }
+        WebSocketSession session = peers.get(sessionId);
+        if (session != null) {
+            sendSafe(session, payloadJson);
+        }
+    }
+
+    @Override
+    public boolean hasConnectedPeers(String docId) {
+        Map<String, WebSocketSession> peers = rooms.get(docId);
+        return peers != null && !peers.isEmpty();
     }
 
     private void broadcastPeerCount(String docId) {
@@ -191,18 +159,6 @@ public class DocWebSocketHandler extends TextWebSocketHandler {
                 sendSafe(peer, text);
             }
         } catch (IOException ignored) {
-        }
-    }
-
-    private void broadcastToOthers(String docId, String senderSessionId, String payload) {
-        Map<String, WebSocketSession> peers = rooms.get(docId);
-        if (peers == null) {
-            return;
-        }
-        for (Map.Entry<String, WebSocketSession> entry : peers.entrySet()) {
-            if (!entry.getKey().equals(senderSessionId)) {
-                sendSafe(entry.getValue(), payload);
-            }
         }
     }
 

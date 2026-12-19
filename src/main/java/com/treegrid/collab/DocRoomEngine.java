@@ -6,12 +6,34 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Component
 public class DocRoomEngine {
+    public static final Pattern DOC_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$");
+    public static final Set<String> PROTECTED_CELL_KEYS = Set.of("id", "parentId", "expanded");
+    public static final String PRIMARY_COLUMN_KEY = "name";
+    public static final int MAX_SHEET_NAME_LENGTH = 100;
+
+    public void validateDocId(String docId) {
+        if (docId == null || !DOC_ID_PATTERN.matcher(docId).matches()) {
+            throw new DocServiceException(
+                    ErrorCode.INVALID_DOC_ID,
+                    "Invalid docId '" + (docId == null ? "" : docId) + "'.",
+                    Map.of("docId", docId == null ? "" : docId),
+                    "Use 1-128 characters matching ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$."
+            );
+        }
+    }
 
     public ObjectNode sanitizeFullState(JsonNode rawState, ObjectMapper mapper) {
         ObjectNode root = mapper.createObjectNode();
@@ -24,6 +46,81 @@ public class DocRoomEngine {
             }
         }
         return root;
+    }
+
+    public ObjectNode createDefaultDocument(
+            ObjectMapper mapper,
+            String sheetId,
+            String initialSheetName,
+            boolean includeDefaultColumns
+    ) {
+        ObjectNode doc = mapper.createObjectNode();
+        ArrayNode sheets = doc.putArray("sheets");
+        sheets.add(createDefaultSheet(mapper, sheetId, initialSheetName, includeDefaultColumns));
+        return doc;
+    }
+
+    public ObjectNode createDefaultSheet(
+            ObjectMapper mapper,
+            String sheetId,
+            String name,
+            boolean includeDefaultColumns
+    ) {
+        ObjectNode sheet = mapper.createObjectNode();
+        sheet.put("id", sheetId);
+        sheet.put("name", name);
+        ArrayNode columns = sheet.putArray("columns");
+        ObjectNode schemas = sheet.putObject("columnSchemas");
+
+        if (includeDefaultColumns) {
+            addColumnDef(columns, "name", "Item (Tree)", "34%");
+            addColumnDef(columns, "env", "Env", "12%");
+            addColumnDef(columns, "status", "Status", "13%");
+            addColumnDef(columns, "owner", "Owner", "14%");
+            addColumnDef(columns, "notes", "Notes", "27%");
+
+            schemas.set("name", defaultSchema(mapper, "freeform", List.of()));
+            schemas.set("env", defaultSchema(mapper, "enum", List.of("NON-PROD", "PROD")));
+            schemas.set("status", defaultSchema(mapper, "enum", List.of("Active", "Draft", "Deprecated", "Blocked")));
+            schemas.set("owner", defaultSchema(mapper, "freeform", List.of()));
+            schemas.set("notes", defaultSchema(mapper, "freeform", List.of()));
+        } else {
+            addColumnDef(columns, "name", "Item (Tree)", "100%");
+            schemas.set("name", defaultSchema(mapper, "freeform", List.of()));
+        }
+
+        sheet.putArray("nodes");
+        return sheet;
+    }
+
+    public ObjectNode createSheetFromTemplate(
+            ObjectMapper mapper,
+            String sheetId,
+            String name,
+            ObjectNode templateSheet
+    ) {
+        ObjectNode sheet = mapper.createObjectNode();
+        sheet.put("id", sheetId);
+        sheet.put("name", name);
+        ArrayNode colsCopy = mapper.createArrayNode();
+        JsonNode srcCols = templateSheet.get("columns");
+        if (srcCols instanceof ArrayNode arr) {
+            for (JsonNode c : arr) {
+                if (c instanceof ObjectNode colObj) {
+                    ObjectNode cleanCol = colObj.deepCopy();
+                    cleanCol.remove("hidden");
+                    colsCopy.add(cleanCol);
+                }
+            }
+        }
+        if (colsCopy.isEmpty()) {
+            addColumnDef(colsCopy, "name", "Item (Tree)", "100%");
+        }
+        sheet.set("columns", colsCopy);
+        JsonNode srcSchemas = templateSheet.get("columnSchemas");
+        sheet.set("columnSchemas", srcSchemas instanceof ObjectNode obj ? obj.deepCopy() : mapper.createObjectNode());
+        sheet.putArray("nodes");
+        return sheet;
     }
 
     public boolean applyOperation(ObjectNode docRoot, JsonNode msg) {
@@ -41,6 +138,25 @@ public class DocRoomEngine {
             case "DELETE_SHEET" -> applyDeleteSheet(docRoot, msg);
             default -> false;
         };
+    }
+
+    /**
+     * Strips local-only properties (node.expanded, column.hidden) from an outbound WS operation payload.
+     */
+    public ObjectNode sanitizeOperationPayload(JsonNode msg, ObjectMapper mapper) {
+        if (!(msg instanceof ObjectNode obj)) {
+            return mapper.createObjectNode();
+        }
+        ObjectNode copy = obj.deepCopy();
+        String op = copy.path("op").asText("");
+        if ("SYNC_COLUMNS".equals(op) && copy.get("columns") instanceof ArrayNode colsArr) {
+            stripHiddenFromColumns(colsArr);
+        } else if ("ADD_SHEET".equals(op) && copy.get("sheet") instanceof ObjectNode sheetObj) {
+            copy.set("sheet", sanitizeSheet(sheetObj));
+        } else if ("INSERT_NODE".equals(op) && copy.get("node") instanceof ObjectNode nodeObj) {
+            nodeObj.remove("expanded");
+        }
+        return copy;
     }
 
     private boolean applySetCell(ObjectNode docRoot, JsonNode msg) {
@@ -187,9 +303,11 @@ public class DocRoomEngine {
         }
         ObjectNode sheet = sheetOpt.get();
         if (msg.get("columns") instanceof ArrayNode colsArr) {
-            sheet.set("columns", colsArr.deepCopy());
+            ArrayNode cleanCols = colsArr.deepCopy();
+            stripHiddenFromColumns(cleanCols);
+            sheet.set("columns", cleanCols);
             ArrayNode nodes = ensureArray(sheet, "nodes");
-            for (JsonNode col : colsArr) {
+            for (JsonNode col : cleanCols) {
                 String key = col.path("key").asText("");
                 if (!key.isEmpty()) {
                     for (JsonNode n : nodes) {
@@ -264,8 +382,12 @@ public class DocRoomEngine {
         return false;
     }
 
-    private ObjectNode sanitizeSheet(ObjectNode sheetObj) {
+    public ObjectNode sanitizeSheet(ObjectNode sheetObj) {
         ObjectNode copy = sheetObj.deepCopy();
+        JsonNode colsNode = copy.get("columns");
+        if (colsNode instanceof ArrayNode colsArr) {
+            stripHiddenFromColumns(colsArr);
+        }
         ArrayNode nodes = ensureArray(copy, "nodes");
         for (JsonNode n : nodes) {
             if (n instanceof ObjectNode nodeObj) {
@@ -275,7 +397,15 @@ public class DocRoomEngine {
         return copy;
     }
 
-    private Optional<ObjectNode> findSheet(ObjectNode docRoot, String sheetId) {
+    private void stripHiddenFromColumns(ArrayNode colsArr) {
+        for (JsonNode col : colsArr) {
+            if (col instanceof ObjectNode colObj) {
+                colObj.remove("hidden");
+            }
+        }
+    }
+
+    public Optional<ObjectNode> findSheet(ObjectNode docRoot, String sheetId) {
         ArrayNode sheets = ensureArray(docRoot, "sheets");
         for (JsonNode s : sheets) {
             if (s instanceof ObjectNode sheetObj && sheetId.equals(sheetObj.path("id").asText())) {
@@ -283,6 +413,213 @@ public class DocRoomEngine {
             }
         }
         return Optional.empty();
+    }
+
+    public Optional<ObjectNode> findNode(ArrayNode nodes, String nodeId) {
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj && nodeId.equals(nodeObj.path("id").asText())) {
+                return Optional.of(nodeObj);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public Optional<ObjectNode> findColumn(ObjectNode sheet, String colKey) {
+        JsonNode colsNode = sheet.get("columns");
+        if (colsNode instanceof ArrayNode colsArr) {
+            for (JsonNode c : colsArr) {
+                if (c instanceof ObjectNode colObj && colKey.equals(colObj.path("key").asText())) {
+                    return Optional.of(colObj);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    public boolean hasColumn(ObjectNode sheet, String colKey) {
+        return findColumn(sheet, colKey).isPresent();
+    }
+
+    /**
+     * Checks whether moving {@code nodeId} under {@code newParentId} would create a cycle (EC-06, EC-07).
+     * Uses a visited set to stay safe even on pre-existing corrupt cyclic graphs.
+     */
+    public boolean wouldCreateCycle(ArrayNode nodes, String nodeId, String newParentId) {
+        if (newParentId == null || newParentId.isEmpty()) {
+            return false;
+        }
+        if (nodeId.equals(newParentId)) {
+            return true;
+        }
+        Map<String, String> parentMap = buildParentMap(nodes);
+        Set<String> visited = new HashSet<>();
+        String current = newParentId;
+        while (current != null && !current.isEmpty()) {
+            if (nodeId.equals(current)) {
+                return true;
+            }
+            if (!visited.add(current)) {
+                // Pre-existing cycle above newParentId; stop without looping forever
+                return false;
+            }
+            current = parentMap.get(current);
+        }
+        return false;
+    }
+
+    /**
+     * Collects {@code rootId} followed by all descendants in BFS order (EC-08).
+     */
+    public List<String> collectDescendants(ArrayNode nodes, String rootId) {
+        Map<String, List<String>> childrenMap = buildChildrenMap(nodes);
+        List<String> result = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        Deque<String> queue = new ArrayDeque<>();
+        queue.add(rootId);
+        visited.add(rootId);
+
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            result.add(current);
+            for (String childId : childrenMap.getOrDefault(current, List.of())) {
+                if (visited.add(childId)) {
+                    queue.add(childId);
+                }
+            }
+        }
+        return result;
+    }
+
+    public List<String> findDirectChildren(ArrayNode nodes, String parentId) {
+        List<String> children = new ArrayList<>();
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj) {
+                String p = nullableParentId(nodeObj);
+                if (parentId.equals(p)) {
+                    children.add(nodeObj.path("id").asText(""));
+                }
+            }
+        }
+        return children;
+    }
+
+    public Map<String, Integer> computeDepths(ArrayNode nodes) {
+        Map<String, String> parentMap = buildParentMap(nodes);
+        Map<String, Integer> depths = new HashMap<>();
+        for (String id : parentMap.keySet()) {
+            depths.put(id, computeSingleDepth(id, parentMap, depths, new HashSet<>()));
+        }
+        return depths;
+    }
+
+    private int computeSingleDepth(String id, Map<String, String> parentMap, Map<String, Integer> memo, Set<String> visiting) {
+        Integer cached = memo.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        if (!visiting.add(id)) {
+            return 0;
+        }
+        String parent = parentMap.get(id);
+        int depth;
+        if (parent == null || parent.isEmpty() || !parentMap.containsKey(parent)) {
+            depth = 0;
+        } else {
+            depth = 1 + computeSingleDepth(parent, parentMap, memo, visiting);
+        }
+        visiting.remove(id);
+        memo.put(id, depth);
+        return depth;
+    }
+
+    public int countRootNodes(ArrayNode nodes) {
+        Set<String> ids = new HashSet<>();
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj) {
+                ids.add(nodeObj.path("id").asText(""));
+            }
+        }
+        int roots = 0;
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj) {
+                String parent = nullableParentId(nodeObj);
+                if (parent == null || !ids.contains(parent)) {
+                    roots++;
+                }
+            }
+        }
+        return roots;
+    }
+
+    public int computeMaxDepth(ArrayNode nodes) {
+        if (nodes.isEmpty()) {
+            return 0;
+        }
+        int max = 0;
+        for (int d : computeDepths(nodes).values()) {
+            if (d > max) {
+                max = d;
+            }
+        }
+        return max;
+    }
+
+    public Map<String, String> buildParentMap(ArrayNode nodes) {
+        Map<String, String> map = new HashMap<>();
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj) {
+                String id = nodeObj.path("id").asText("");
+                if (!id.isEmpty()) {
+                    map.put(id, nullableParentId(nodeObj));
+                }
+            }
+        }
+        return map;
+    }
+
+    public Map<String, List<String>> buildChildrenMap(ArrayNode nodes) {
+        Map<String, List<String>> map = new HashMap<>();
+        for (JsonNode n : nodes) {
+            if (n instanceof ObjectNode nodeObj) {
+                String id = nodeObj.path("id").asText("");
+                String parent = nullableParentId(nodeObj);
+                if (!id.isEmpty() && parent != null) {
+                    map.computeIfAbsent(parent, k -> new ArrayList<>()).add(id);
+                }
+            }
+        }
+        return map;
+    }
+
+    public String nullableParentId(ObjectNode nodeObj) {
+        JsonNode p = nodeObj.get("parentId");
+        if (p == null || p.isNull()) {
+            return null;
+        }
+        String text = p.asText("");
+        return text.isEmpty() ? null : text;
+    }
+
+    private void addColumnDef(ArrayNode columns, String key, String label, String width) {
+        ObjectNode col = columns.addObject();
+        col.put("key", key);
+        col.put("label", label);
+        col.put("width", width);
+    }
+
+    public ObjectNode defaultSchema(ObjectMapper mapper, String type, List<String> enumOptions) {
+        ObjectNode s = mapper.createObjectNode();
+        s.put("type", type);
+        s.put("minNum", "");
+        s.put("maxNum", "");
+        s.put("integerOnly", false);
+        ArrayNode arr = s.putArray("enumOptions");
+        for (String opt : enumOptions) {
+            arr.add(opt);
+        }
+        s.put("minDate", "");
+        s.put("maxDate", "");
+        return s;
     }
 
     private int findNodeIndex(ArrayNode nodes, String nodeId) {
@@ -294,7 +631,7 @@ public class DocRoomEngine {
         return -1;
     }
 
-    private ArrayNode ensureArray(ObjectNode parent, String field) {
+    public ArrayNode ensureArray(ObjectNode parent, String field) {
         JsonNode existing = parent.get(field);
         if (existing instanceof ArrayNode arr) {
             return arr;
@@ -302,7 +639,7 @@ public class DocRoomEngine {
         return parent.putArray(field);
     }
 
-    private ObjectNode ensureObject(ObjectNode parent, String field) {
+    public ObjectNode ensureObject(ObjectNode parent, String field) {
         JsonNode existing = parent.get(field);
         if (existing instanceof ObjectNode obj) {
             return obj;

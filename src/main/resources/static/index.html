@@ -3325,7 +3325,6 @@
         if (col.hidden && activeCol === col.key) {
           activeCol = 'name';
         }
-        sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
         render();
         showToast(col.hidden ? `Hidden ${col.label}` : `Showing ${col.label}`);
       });
@@ -3387,7 +3386,7 @@
     }
 
     input.value = '';
-    sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
+    sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS.map(stripLocalColProps), columnSchemas });
     renderColumnsList();
     render();
     showToast(`Added column "${label}"`);
@@ -3412,6 +3411,12 @@
     return copy;
   }
 
+  function stripLocalColProps(c) {
+    const copy = { ...c };
+    delete copy.hidden;
+    return copy;
+  }
+
   function serializeSheetForSync(sheet) {
     const st = sheet.id === activeSheetId ? snapshotCurrentSheet() : sheet.state;
     const cleanSchemas = {};
@@ -3424,7 +3429,7 @@
     return {
       id: String(sheet.id),
       name: sheet.name,
-      columns: st.COLUMNS.map(c => ({ ...c })),
+      columns: st.COLUMNS.map(stripLocalColProps),
       columnSchemas: cleanSchemas,
       nodes: st.nodes.map(stripLocalNodeProps)
     };
@@ -3456,8 +3461,12 @@
     if (existingLocalState && Array.isArray(existingLocalState.nodes)) {
       for (const n of existingLocalState.nodes) prevExpanded.set(String(n.id), Boolean(n.expanded));
     }
+    const prevHidden = new Map();
+    if (existingLocalState && Array.isArray(existingLocalState.COLUMNS)) {
+      for (const c of existingLocalState.COLUMNS) prevHidden.set(c.key, Boolean(c.hidden));
+    }
     const cols = Array.isArray(remoteSheet.columns) && remoteSheet.columns.length > 0
-            ? remoteSheet.columns.map(c => ({ ...c }))
+            ? remoteSheet.columns.map(c => ({ ...c, hidden: c.key === 'name' ? false : Boolean(prevHidden.get(c.key)) }))
             : createBlankSheetState().COLUMNS;
     const keys = cols.map(c => c.key);
 
@@ -3667,7 +3676,10 @@
         targetSheet.state.nodes = filteredNodes;
       }
     } else if (op === 'SYNC_COLUMNS' && Array.isArray(msg.columns)) {
-      const newCols = msg.columns.map(c => ({ ...c }));
+      const localCols = isCurrent ? COLUMNS : (targetSheet.state.COLUMNS || []);
+      const prevHidden = new Map();
+      for (const c of localCols) prevHidden.set(c.key, Boolean(c.hidden));
+      const newCols = msg.columns.map(c => ({ ...c, hidden: c.key === 'name' ? false : Boolean(prevHidden.get(c.key)) }));
       const newKeys = newCols.map(c => c.key);
       for (const k of newKeys) {
         if (!(k in st.columnFilters)) st.columnFilters[k] = null;
@@ -3806,7 +3818,6 @@
   });
   document.getElementById('btnShowAllCols').addEventListener('click', () => {
     for (const c of COLUMNS) c.hidden = false;
-    sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
     renderColumnsList();
     render();
     showToast('All columns visible');
