@@ -1,0 +1,26 @@
+# Maven build output
+target/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local SQLite database files
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Hidden Archify preview artifacts
+.archify/
+
+# OS / editor noise
+*.log
+.DS_Store
+Thumbs.db
+*.swp
+*~

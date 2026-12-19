@@ -1,0 +1,3970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tree-Grid Cell Editor</title>
+  <style>
+    /* =========================================================================
+       RESET & DESIGN TOKENS (100% Self-Contained, Zero CDN Dependencies)
+       ========================================================================= */
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263349;
+      --surface-active: #1d3557;
+      --border: #334155;
+      --border-subtle: #243044;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 8px;
+      --radius-sm: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 5px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* =========================================================================
+       HEADER & TOOLBAR
+       ========================================================================= */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--emerald-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      letter-spacing: 0.04em;
+    }
+
+    .brand-badge.badge-live {
+      background: var(--sky-soft);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-badge.badge-offline {
+      background: var(--amber-soft);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 1px 0 0 0;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .level-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .level-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-right: 2px;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: #475569;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .btn-mono {
+      font-family: var(--font-mono);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .btn-amber {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: var(--amber-soft);
+    }
+
+    .btn-amber:hover {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Active Filter Chips Bar */
+    .chips-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .chips-bar.has-chips {
+      display: flex;
+    }
+
+    .chips-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .filter-chip strong {
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .chip-remove {
+      background: transparent;
+      border: none;
+      color: #93c5fd;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+      border-radius: 50%;
+    }
+
+    .chip-remove:hover {
+      color: #ffffff;
+      background: rgba(59, 130, 246, 0.35);
+    }
+
+    /* =========================================================================
+       TREE-GRID TABLE
+       ========================================================================= */
+    .grid-wrapper {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      background: var(--bg);
+    }
+
+    table.tree-table {
+      width: 100%;
+      min-width: 860px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      text-align: left;
+    }
+
+    table.tree-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: var(--surface);
+    }
+
+    table.tree-table th {
+      position: relative;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      vertical-align: middle;
+    }
+
+    table.tree-table th:last-child {
+      border-right: none;
+    }
+
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .th-title-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .th-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .th-type-badge {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: lowercase;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .th-sort-indicator {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #60a5fa;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text);
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+
+    /* Table Body & Rows */
+    table.tree-table td {
+      position: relative;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      height: 36px;
+    }
+
+    table.tree-table td:last-child {
+      border-right: none;
+    }
+
+    tr.tree-row {
+      background: var(--bg);
+      transition: background 0.1s ease;
+    }
+
+    tr.tree-row:hover {
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    tr.tree-row.row-selected {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    tr.tree-row.ancestor-only {
+      opacity: 0.48;
+    }
+
+    tr.tree-row.ancestor-only:hover {
+      opacity: 0.85;
+    }
+
+    td.cell-active {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: var(--accent-soft);
+    }
+
+    /* Live Peer Presence Cell Highlight */
+    td.cell-peer {
+      box-shadow: inset 0 0 0 1.5px rgba(56, 189, 248, 0.8);
+    }
+
+    .peer-cursor-tag {
+      position: absolute;
+      top: 1px;
+      right: 3px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: #0284c7;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1.3;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Tree Hierarchy Indentation & Guides */
+    .tree-cell-inner {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tree-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+      pointer-events: none;
+    }
+
+    tr.tree-row:hover .tree-guide {
+      background: #475569;
+    }
+
+    .toggle-btn {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .toggle-btn:hover {
+      background: var(--surface-hover);
+      border-color: #64748b;
+    }
+
+    .toggle-leaf {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .node-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .depth-0 { font-weight: 600; color: #f8fafc; }
+    .depth-1 { font-weight: 500; color: #e2e8f0; }
+    .depth-2 { font-weight: 400; color: #cbd5e1; }
+
+    /* Row Hover Quick Actions */
+    .row-actions {
+      opacity: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: 6px;
+      transition: opacity 0.12s ease;
+    }
+
+    tr.tree-row:hover .row-actions,
+    tr.tree-row.row-selected .row-actions {
+      opacity: 1;
+    }
+
+    .row-action-btn {
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .row-action-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .row-action-btn.danger:hover {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #ffffff;
+    }
+
+    /* Inline Cell Editors */
+    .cell-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+    }
+
+    /* Non-blocking validation indicator */
+    td.cell-invalid {
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .cell-warn-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.85);
+      cursor: help;
+      z-index: 2;
+    }
+
+    .bool-cell-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .bool-cell-wrap input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .bool-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      line-height: 1.3;
+    }
+
+    .badge-mono {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .badge-active { background: var(--emerald-soft); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .badge-draft { background: var(--accent-soft); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+    .badge-deprecated { background: rgba(100, 116, 139, 0.18); color: #94a3b8; border-color: rgba(100, 116, 139, 0.35); }
+    .badge-blocked { background: var(--rose-soft); color: #fb7185; border-color: rgba(244, 63, 94, 0.35); }
+    .badge-prod { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+    .badge-nonprod { background: var(--sky-soft); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
+    .badge-neutral { color: var(--text-dim); border-color: transparent; background: transparent; padding-left: 0; }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: none;
+      padding: 48px 16px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Sticky bottom [+] Add new row footer */
+    table.tree-table tfoot td {
+      padding: 0;
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      height: 36px;
+    }
+
+    .add-row-footer-btn {
+      width: 100%;
+      height: 100%;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .add-row-footer-btn:hover {
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    /* =========================================================================
+       FLOATING COLUMN FILTER POPOVER (Mounted on body for zero clipping!)
+       ========================================================================= */
+    .filter-popover {
+      position: fixed;
+      z-index: 9999;
+      width: 284px;
+      max-height: calc(100vh - 20px);
+      background: var(--surface);
+      border: 1px solid #475569;
+      border-radius: var(--radius);
+      box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(15, 23, 42, 0.5);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .filter-popover.open {
+      display: flex;
+    }
+
+    .popover-section {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .popover-section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sort-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .sort-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: #475569;
+    }
+
+    .sort-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .sort-btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .type-config-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    .type-config-toggle:hover {
+      color: var(--text);
+    }
+
+    .type-config-body {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .type-config-body.open {
+      display: flex;
+    }
+
+    .cfg-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cfg-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 52px;
+      flex-shrink: 0;
+    }
+
+    .cfg-input, .cfg-select {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 6px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .cfg-input:focus, .cfg-select:focus {
+      border-color: var(--accent);
+    }
+
+    .cfg-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .cfg-check input {
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    /* Custom Sort Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid #475569;
+      border-radius: var(--radius);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 10px 14px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .custom-sort-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: grab;
+      font-size: 12px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .custom-sort-item:active {
+      cursor: grabbing;
+    }
+
+    .custom-sort-item.dragging {
+      opacity: 0.5;
+      border-color: var(--accent);
+    }
+
+    .custom-sort-item.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .custom-sort-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .drag-handle {
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .custom-sort-controls {
+      display: inline-flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .modal-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Columns Manager Popover */
+    .columns-popover {
+      position: fixed;
+      z-index: 9998;
+      width: 260px;
+      background: var(--surface);
+      border: 1px solid #475569;
+      border-radius: var(--radius);
+      box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(15, 23, 42, 0.5);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .columns-popover.open {
+      display: flex;
+    }
+
+    .col-add-row {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .col-add-row input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .col-add-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .popover-header {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .popover-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .popover-search {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .popover-search:focus {
+      border-color: var(--accent);
+    }
+
+    .popover-bulk {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .popover-link {
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+      color: #60a5fa;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .popover-link:hover {
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    .level-pills {
+      display: none;
+      gap: 4px;
+    }
+
+    .level-pills.open {
+      display: flex;
+    }
+
+    .level-pill {
+      flex: 1;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .level-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .level-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .popover-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .popover-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .popover-option:hover {
+      background: var(--surface-hover);
+    }
+
+    .popover-option-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .popover-option-left input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .popover-option-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .popover-option-label.blank-label {
+      font-style: italic;
+      color: var(--text-muted);
+    }
+
+    .popover-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      background: var(--bg);
+      padding: 1px 5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .popover-footer {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* =========================================================================
+       FOOTER: SHORTCUTS & STATUS
+       ========================================================================= */
+    .app-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .shortcut-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #e2e8f0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      line-height: 1.25;
+    }
+
+    .footer-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .toast {
+      color: #34d399;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .row-count {
+      color: var(--text-dim);
+    }
+
+    /* =========================================================================
+       SHEET TABS BAR (Excel-style bottom tabs)
+       ========================================================================= */
+    .sheets-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 4px 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      overflow-x: auto;
+      z-index: 19;
+    }
+
+    .sheet-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .sheet-tab:hover {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text);
+    }
+
+    .sheet-tab.active {
+      background: var(--bg);
+      border-color: var(--border);
+      color: #60a5fa;
+      font-weight: 600;
+      margin-bottom: -1px;
+      padding-bottom: 6px;
+    }
+
+    .sheet-tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .sheet-tab:hover .sheet-tab-close,
+    .sheet-tab.active .sheet-tab-close {
+      opacity: 1;
+    }
+
+    .sheet-tab-close:hover {
+      background: var(--rose-soft);
+      color: #fb7185;
+    }
+
+    .sheet-add-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      margin-bottom: 3px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sheet-add-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .sheet-rename-input {
+      width: 96px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header & Toolbar -->
+<header class="app-header">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h10M14 12v6m0-6h6m-6 6h6"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">
+          Tree-Grid Cell Editor
+          <span class="brand-badge">SELF-CONTAINED</span>
+          <span id="collabBadge" class="brand-badge badge-live" style="display:none;"></span>
+        </h1>
+        <p class="brand-sub">Parents stay on top. Column filters keep ancestors visible. Press <strong>Enter</strong> to snap a sibling right into the group.</p>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button id="btnResetFilters" class="btn btn-amber" disabled>
+        Reset Filters
+      </button>
+      <button id="btnColumns" class="btn" title="Add, hide, or unhide columns">
+        <span>⊞</span> Columns
+      </button>
+      <button id="btnAddRoot" class="btn">
+        <span>+</span> Add Root Row
+      </button>
+      <button id="btnExportCsv" class="btn btn-primary">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+        </svg>
+        Export Flat CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="header-bottom">
+    <div class="level-controls">
+      <span class="level-label">Levels:</span>
+      <button class="btn btn-sm btn-mono" onclick="setExpandLevel(1)" title="Show only Top level">L1</button>
+      <button class="btn btn-sm btn-mono" onclick="setExpandLevel(2)" title="Show Top + Middle">L2</button>
+      <button class="btn btn-sm btn-mono" onclick="setExpandLevel(3)" title="Show up to Leaf level">L3</button>
+      <div class="divider-v"></div>
+      <button class="btn btn-sm btn-ghost" onclick="setExpandLevel(99)">Expand All</button>
+      <button class="btn btn-sm btn-ghost" onclick="setExpandLevel(0)">Collapse All</button>
+    </div>
+    <div style="font-size: 11px; color: var(--text-dim);">
+      Click any <strong style="color: var(--text-muted);">funnel icon</strong> in the column headers to filter.
+    </div>
+  </div>
+</header>
+
+<!-- Active Filter Chips -->
+<div id="chipsBar" class="chips-bar" aria-live="polite">
+  <span class="chips-label">Active Filters:</span>
+  <div id="chipsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+</div>
+
+<!-- Tree-Grid Table -->
+<main class="grid-wrapper" id="gridWrapper">
+  <table class="tree-table">
+    <thead id="gridHead"></thead>
+    <tbody id="gridBody"></tbody>
+    <tfoot>
+    <tr>
+      <td id="addRowFooterCell" colspan="5">
+        <button type="button" id="btnAddRowFooter" class="add-row-footer-btn">
+          <span style="font-family: var(--font-mono); font-weight: 700;">[+]</span>
+          <span>Add new row</span>
+        </button>
+      </td>
+    </tr>
+    </tfoot>
+  </table>
+  <div id="emptyState" class="empty-state">
+    No rows match the active column filters. Click <strong>Reset Filters</strong> to show everything.
+  </div>
+</main>
+
+<!-- Excel-style Sheet Tabs Bar -->
+<nav id="sheetsBar" class="sheets-bar" aria-label="Sheets">
+  <div id="sheetsList" style="display:flex; align-items:center; gap:2px;"></div>
+  <button type="button" id="btnAddSheet" class="sheet-add-btn" title="Add new sheet">+</button>
+</nav>
+
+<!-- Footer -->
+<footer class="app-footer">
+  <div class="shortcuts">
+    <span class="shortcut-item"><span class="kbd">Enter</span> Insert Sibling</span>
+    <span class="shortcut-item"><span class="kbd">Tab</span> / <span class="kbd">Shift+Tab</span> Indent / Outdent</span>
+    <span class="shortcut-item"><span class="kbd">Alt+↑/↓</span> Move Subtree</span>
+    <span class="shortcut-item"><span class="kbd">F2</span> / Dbl-Click Edit</span>
+    <span class="shortcut-item"><span class="kbd">Cmd/Ctrl+⌫</span> Delete</span>
+  </div>
+  <div class="footer-meta">
+    <span id="statusToast" class="toast" aria-live="polite"></span>
+    <span id="rowCount" class="row-count">0 / 0 rows</span>
+  </div>
+</footer>
+
+<!-- Floating Columns Manager Popover -->
+<div id="columnsPopover" class="columns-popover" role="dialog" aria-modal="false" aria-label="Manage Columns">
+  <div class="popover-header" style="padding: 8px 12px;">
+    <div class="popover-title">
+      <span>Columns</span>
+      <button type="button" id="btnShowAllCols" class="popover-link">Show All</button>
+    </div>
+  </div>
+  <div class="col-add-row">
+    <input id="newColNameInput" type="text" placeholder="New column name..." autocomplete="off" />
+    <button type="button" id="btnAddColConfirm" class="btn btn-sm btn-primary">Add</button>
+  </div>
+  <div id="columnsList" class="popover-list" style="max-height: 240px;"></div>
+</div>
+
+<!-- Floating Excel-Style Column Filter Popover -->
+<div id="filterPopover" class="filter-popover" role="dialog" aria-modal="false">
+  <!-- Sort Section -->
+  <div class="popover-section">
+    <div class="popover-section-label">
+      <span>Sort (Hierarchy-Aware)</span>
+      <button type="button" id="popoverClearSort" class="popover-link" style="display:none;">Clear Sort</button>
+    </div>
+    <div class="sort-btn-row">
+      <button type="button" id="btnSortAsc" class="sort-btn">↑ A → Z</button>
+      <button type="button" id="btnSortDesc" class="sort-btn">↓ Z → A</button>
+      <button type="button" id="btnSortCustom" class="sort-btn sort-btn-full">⇅ Custom Sort...</button>
+    </div>
+  </div>
+
+  <!-- Optional Column Type & Bounds Section -->
+  <div class="popover-section">
+    <button type="button" id="btnToggleTypeConfig" class="type-config-toggle" aria-expanded="false">
+      <span>Column Type &amp; Bounds</span>
+      <span id="typeConfigChevron">▸</span>
+    </button>
+    <div id="typeConfigBody" class="type-config-body">
+      <div class="cfg-row">
+        <span class="cfg-label">Type</span>
+        <select id="cfgTypeSelect" class="cfg-select">
+          <option value="freeform">Freeform (Default)</option>
+          <option value="number">Number</option>
+          <option value="enum">Single-Select (Enum)</option>
+          <option value="date">Date</option>
+          <option value="boolean">Boolean</option>
+        </select>
+      </div>
+      <div id="cfgBoundsNumber" style="display:none; flex-direction:column; gap:5px;">
+        <div class="cfg-row">
+          <span class="cfg-label">Min / Max</span>
+          <input id="cfgNumMin" type="number" class="cfg-input" placeholder="Min" />
+          <input id="cfgNumMax" type="number" class="cfg-input" placeholder="Max" />
+        </div>
+        <label class="cfg-check">
+          <input id="cfgNumInt" type="checkbox" />
+          <span>Integer only</span>
+        </label>
+      </div>
+      <div id="cfgBoundsEnum" style="display:none; flex-direction:column; gap:5px;">
+        <div class="cfg-row">
+          <span class="cfg-label">Options</span>
+          <input id="cfgEnumOptions" type="text" class="cfg-input" placeholder="e.g. Active, Draft, Blocked" />
+        </div>
+      </div>
+      <div id="cfgBoundsDate" style="display:none; flex-direction:column; gap:5px;">
+        <div class="cfg-row">
+          <span class="cfg-label">Min Date</span>
+          <input id="cfgDateMin" type="date" class="cfg-input" />
+        </div>
+        <div class="cfg-row">
+          <span class="cfg-label">Max Date</span>
+          <input id="cfgDateMax" type="date" class="cfg-input" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; padding-top:2px;">
+        <button type="button" id="btnApplyTypeConfig" class="btn btn-sm">Apply Type</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="popover-header">
+    <div class="popover-title">
+      <span id="popoverTitle">Filter Column</span>
+      <span id="popoverSelectedCount" style="font-family:var(--font-mono); font-size:10px; color:#60a5fa;"></span>
+    </div>
+    <div id="popoverLevelPills" class="level-pills" role="tablist" aria-label="Filter by tree level">
+      <button type="button" class="level-pill active" data-level="all">All</button>
+      <button type="button" class="level-pill" data-level="0">L1</button>
+      <button type="button" class="level-pill" data-level="1">L2</button>
+      <button type="button" class="level-pill" data-level="2">L3</button>
+    </div>
+    <input id="popoverSearch" type="text" class="popover-search" placeholder="Search values..." autocomplete="off" />
+    <div class="popover-bulk">
+      <button type="button" id="popoverSelectAll" class="popover-link">Select All</button>
+      <button type="button" id="popoverClearAll" class="popover-link">Clear</button>
+    </div>
+  </div>
+  <div id="popoverList" class="popover-list"></div>
+  <div class="popover-footer">
+    <button type="button" id="popoverCancel" class="btn btn-sm btn-ghost">Cancel</button>
+    <button type="button" id="popoverApply" class="btn btn-sm btn-primary">Apply Filter</button>
+  </div>
+</div>
+
+<!-- Custom Sort Order Modal -->
+<div id="customSortModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="customSortTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="customSortTitle" class="modal-title">Custom Sort Order</h2>
+      <button type="button" id="btnCloseCustomSort" class="btn btn-sm btn-ghost" style="padding:2px 6px;">×</button>
+    </div>
+    <div style="padding:6px 14px 0; font-size:11px; color:var(--text-muted);">
+      Drag rows or use ↑/↓ buttons to set the exact order for siblings at each tree level.
+    </div>
+    <div id="customSortList" class="modal-body"></div>
+    <div class="modal-footer">
+      <button type="button" id="btnClearCustomSort" class="btn btn-sm btn-ghost">Clear Sort</button>
+      <div style="display:flex; gap:6px;">
+        <button type="button" id="btnCancelCustomSort" class="btn btn-sm btn-ghost">Cancel</button>
+        <button type="button" id="btnApplyCustomSort" class="btn btn-sm btn-primary">Apply Order</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 0. UUID HELPER (Collision-free across concurrent collaborators)
+  // =========================================================================
+  function mintId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  // =========================================================================
+  // 1. SCHEMA & INITIAL SEED DATA (Top 1, 2, 3 -> Middle -> Leaf)
+  // =========================================================================
+  const BLANK_TOKEN = '__BLANKS__';
+  let COLUMNS = [
+    { key: 'name', label: 'Item (Tree)', width: '34%', hidden: false },
+    { key: 'env', label: 'Env', width: '12%', hidden: false },
+    { key: 'status', label: 'Status', width: '13%', hidden: false },
+    { key: 'owner', label: 'Owner', width: '14%', hidden: false },
+    { key: 'notes', label: 'Notes', width: '27%', hidden: false }
+  ];
+  let COL_KEYS = COLUMNS.map(c => c.key);
+  let nextColId = 1;
+  const STATUS_OPTIONS = ['Active', 'Draft', 'Deprecated', 'Blocked'];
+  const ENV_OPTIONS = ['', 'NON-PROD', 'PROD'];
+
+  function getVisibleColumns() {
+    return COLUMNS.filter(c => !c.hidden);
+  }
+
+  function getVisibleColKeys() {
+    return getVisibleColumns().map(c => c.key);
+  }
+
+  let nodes = [
+    { id: '1', parentId: null, expanded: true, name: '1', env: '', status: 'Active', owner: 'Platform', notes: 'Core infrastructure group' },
+    { id: '2', parentId: '1', expanded: true, name: 'NON-PROD', env: 'NON-PROD', status: 'Active', owner: 'DevOps', notes: 'Staging & QA environments' },
+    { id: '3', parentId: '2', expanded: true, name: 'Topic 1', env: 'NON-PROD', status: 'Active', owner: 'Alice', notes: 'Auth token refresh flow' },
+    { id: '4', parentId: '2', expanded: true, name: 'Topic 2', env: 'NON-PROD', status: 'Draft', owner: 'Bob', notes: 'Webhook retry queue' },
+    { id: '5', parentId: '1', expanded: true, name: 'PROD', env: 'PROD', status: 'Active', owner: 'SRE', notes: 'Live production cluster' },
+    { id: '6', parentId: '5', expanded: true, name: 'Topic 1', env: 'PROD', status: 'Active', owner: 'Alice', notes: 'SSO gateway rollout' },
+    { id: '7', parentId: '5', expanded: true, name: 'Topic 2', env: 'PROD', status: 'Blocked', owner: 'Carol', notes: 'Waiting on security sign-off' },
+    { id: '8', parentId: null, expanded: true, name: '2', env: '', status: 'Active', owner: 'Data Team', notes: 'Analytics pipelines' },
+    { id: '9', parentId: '8', expanded: true, name: 'NON-PROD', env: 'NON-PROD', status: 'Active', owner: 'Data Eng', notes: 'Sandbox warehouse' },
+    { id: '10', parentId: '9', expanded: true, name: 'Topic 1', env: 'NON-PROD', status: 'Draft', owner: 'Dave', notes: 'Clickstream ingestion' },
+    { id: '11', parentId: '9', expanded: true, name: 'Topic 2', env: 'NON-PROD', status: 'Deprecated', owner: 'Eve', notes: 'Legacy CSV loader' },
+    { id: '12', parentId: '8', expanded: true, name: 'PROD', env: 'PROD', status: 'Active', owner: 'Data Eng', notes: 'Reporting warehouse' },
+    { id: '13', parentId: '12', expanded: true, name: 'Topic 1', env: 'PROD', status: 'Active', owner: 'Dave', notes: 'Daily executive rollup' },
+    { id: '14', parentId: '12', expanded: true, name: 'Topic 2', env: 'PROD', status: 'Active', owner: 'Frank', notes: 'Billing reconciliation' },
+    { id: '15', parentId: null, expanded: true, name: '3', env: '', status: 'Draft', owner: 'Mobile', notes: 'Cross-platform app' },
+    { id: '16', parentId: '15', expanded: true, name: 'NON-PROD', env: 'NON-PROD', status: 'Draft', owner: 'QA', notes: 'Beta test track' },
+    { id: '17', parentId: '16', expanded: true, name: 'Topic 1', env: 'NON-PROD', status: 'Active', owner: 'Grace', notes: 'Offline sync prototype' },
+    { id: '18', parentId: '16', expanded: true, name: 'Topic 2', env: 'NON-PROD', status: 'Draft', owner: 'Heidi', notes: 'Push notification permissions' },
+    { id: '19', parentId: '15', expanded: true, name: 'PROD', env: 'PROD', status: 'Draft', owner: 'Release', notes: 'App store track' },
+    { id: '20', parentId: '19', expanded: true, name: 'Topic 1', env: 'PROD', status: 'Active', owner: 'Grace', notes: 'Crash reporting SDK' },
+    { id: '21', parentId: '19', expanded: true, name: 'Topic 2', env: 'PROD', status: 'Blocked', owner: 'Ivan', notes: 'Store review pending' }
+  ];
+  let nextId = 22;
+  let activeNodeId = '1';
+  let activeCol = 'name';
+  let editingCell = null;
+  let visibleRowsCache = [];
+
+  // Per-column filters: null = unfiltered, Set<string> = allowed tokens
+  const columnFilters = {};
+  for (const k of COL_KEYS) columnFilters[k] = null;
+
+  // Hybrid text filter specifically for the Item (Tree) column
+  let nameTextFilter = '';
+
+  // Optional per-column type & bounds schema (defaults to freeform with no bounds)
+  const columnSchemas = {};
+  for (const k of COL_KEYS) {
+    columnSchemas[k] = {
+      type: 'freeform',
+      minNum: '',
+      maxNum: '',
+      integerOnly: false,
+      enumOptions: [],
+      minDate: '',
+      maxDate: ''
+    };
+  }
+
+  // Demo dataset defaults: pre-configure Env and Status as enum columns
+  columnSchemas.env.type = 'enum';
+  columnSchemas.env.enumOptions = ['NON-PROD', 'PROD'];
+
+  columnSchemas.status.type = 'enum';
+  columnSchemas.status.enumOptions = ['Active', 'Draft', 'Deprecated', 'Blocked'];
+
+  // Active hierarchy-aware sort state
+  // sortState = { col: string, dir: 'asc' | 'desc' | 'custom', customOrder: string[] } | null
+  let sortState = null;
+
+  // Custom sort modal draft state
+  let customSortCol = null;
+  let customSortDraft = [];
+  let draggedSortIndex = null;
+
+  // Popover draft state
+  let openFilterCol = null;
+  let draftSelected = new Set();
+  let draftLevelFilter = 'all';
+
+  // =========================================================================
+  // 1B. MULTI-SHEET (TAB) STATE MANAGEMENT
+  // =========================================================================
+  let nextSheetId = 2;
+  let editingSheetId = null;
+
+  function snapshotCurrentSheet() {
+    const clonedFilters = {};
+    for (const k of Object.keys(columnFilters)) {
+      clonedFilters[k] = columnFilters[k] ? new Set(columnFilters[k]) : null;
+    }
+    const clonedSchemas = {};
+    for (const k of Object.keys(columnSchemas)) {
+      clonedSchemas[k] = {
+        ...columnSchemas[k],
+        enumOptions: [...(columnSchemas[k].enumOptions || [])]
+      };
+    }
+    return {
+      nodes,
+      nextId,
+      COLUMNS,
+      COL_KEYS,
+      nextColId,
+      columnFilters: clonedFilters,
+      columnSchemas: clonedSchemas,
+      nameTextFilter,
+      sortState,
+      activeNodeId,
+      activeCol
+    };
+  }
+
+  function createBlankSheetState() {
+    const cols = [
+      { key: 'name', label: 'Item (Tree)', width: '34%', hidden: false },
+      { key: 'env', label: 'Env', width: '12%', hidden: false },
+      { key: 'status', label: 'Status', width: '13%', hidden: false },
+      { key: 'owner', label: 'Owner', width: '14%', hidden: false },
+      { key: 'notes', label: 'Notes', width: '27%', hidden: false }
+    ];
+    const keys = cols.map(c => c.key);
+    const filters = {};
+    const schemas = {};
+    for (const k of keys) {
+      filters[k] = null;
+      schemas[k] = {
+        type: 'freeform',
+        minNum: '',
+        maxNum: '',
+        integerOnly: false,
+        enumOptions: [],
+        minDate: '',
+        maxDate: ''
+      };
+    }
+    schemas.env.type = 'enum';
+    schemas.env.enumOptions = ['NON-PROD', 'PROD'];
+    schemas.status.type = 'enum';
+    schemas.status.enumOptions = ['Active', 'Draft', 'Deprecated', 'Blocked'];
+
+    const firstNodeId = mintId();
+    return {
+      nodes: [
+        { id: firstNodeId, parentId: null, expanded: true, name: 'New Group', env: '', status: 'Draft', owner: '', notes: '' }
+      ],
+      nextId: 2,
+      COLUMNS: cols,
+      COL_KEYS: keys,
+      nextColId: 1,
+      columnFilters: filters,
+      columnSchemas: schemas,
+      nameTextFilter: '',
+      sortState: null,
+      activeNodeId: firstNodeId,
+      activeCol: 'name'
+    };
+  }
+
+  let sheets = [
+    { id: 'sheet-1', name: 'Sheet 1', state: snapshotCurrentSheet() }
+  ];
+  let activeSheetId = 'sheet-1';
+
+  function loadSheetState(state) {
+    nodes = state.nodes;
+    nextId = state.nextId;
+    COLUMNS = state.COLUMNS;
+    COL_KEYS = state.COL_KEYS;
+    nextColId = state.nextColId;
+    // Mutate global maps in place so all existing references stay valid
+    for (const k of Object.keys(columnFilters)) delete columnFilters[k];
+    Object.assign(columnFilters, state.columnFilters);
+    for (const k of Object.keys(columnSchemas)) delete columnSchemas[k];
+    Object.assign(columnSchemas, state.columnSchemas);
+    nameTextFilter = state.nameTextFilter;
+    sortState = state.sortState;
+    activeNodeId = state.activeNodeId;
+    activeCol = state.activeCol;
+    editingCell = null;
+    invalidateTreeIndex();
+  }
+
+  function switchSheet(sheetId) {
+    if (sheetId === activeSheetId) return;
+    const current = sheets.find(s => s.id === activeSheetId);
+    if (current) current.state = snapshotCurrentSheet();
+
+    const target = sheets.find(s => s.id === sheetId);
+    if (!target) return;
+    activeSheetId = target.id;
+    closeFilterPopover();
+    document.getElementById('columnsPopover').classList.remove('open');
+    loadSheetState(target.state);
+    sendCursor();
+    render();
+    renderSheetsBar();
+  }
+
+  function addSheet() {
+    const current = sheets.find(s => s.id === activeSheetId);
+    if (current) current.state = snapshotCurrentSheet();
+
+    const id = mintId();
+    const labelNum = nextSheetId++;
+    const newSheet = { id, name: `Sheet ${labelNum}`, state: createBlankSheetState() };
+    sheets.push(newSheet);
+    activeSheetId = id;
+    closeFilterPopover();
+    document.getElementById('columnsPopover').classList.remove('open');
+    loadSheetState(newSheet.state);
+    sendOp({ op: 'ADD_SHEET', sheet: serializeSheetForSync(newSheet) });
+    sendCursor();
+    render();
+    renderSheetsBar();
+    showToast(`Created "${newSheet.name}"`);
+  }
+
+  function deleteSheet(sheetId) {
+    if (sheets.length <= 1) return;
+    const idx = sheets.findIndex(s => s.id === sheetId);
+    if (idx === -1) return;
+    const removedName = sheets[idx].name;
+    sheets.splice(idx, 1);
+
+    if (activeSheetId === sheetId) {
+      const nextSheet = sheets[Math.max(0, idx - 1)];
+      activeSheetId = nextSheet.id;
+      loadSheetState(nextSheet.state);
+    }
+    sendOp({ op: 'DELETE_SHEET', sheetId });
+    sendCursor();
+    render();
+    renderSheetsBar();
+    showToast(`Deleted "${removedName}"`);
+  }
+
+  function renderSheetsBar() {
+    const list = document.getElementById('sheetsList');
+    if (!list) return;
+    list.innerHTML = '';
+
+    for (const sheet of sheets) {
+      const tab = document.createElement('div');
+      tab.className = `sheet-tab${sheet.id === activeSheetId ? ' active' : ''}`;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(sheet.id === activeSheetId));
+
+      if (editingSheetId === sheet.id) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'sheet-rename-input';
+        input.value = sheet.name;
+        let done = false;
+        const commit = () => {
+          if (done) return;
+          done = true;
+          const trimmed = input.value.trim();
+          if (trimmed && trimmed !== sheet.name) {
+            sheet.name = trimmed;
+            sendOp({ op: 'RENAME_SHEET', sheetId: sheet.id, name: sheet.name });
+          }
+          editingSheetId = null;
+          flushPendingRemoteRenders();
+          renderSheetsBar();
+        };
+        input.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            done = true;
+            editingSheetId = null;
+            flushPendingRemoteRenders();
+            renderSheetsBar();
+          }
+        });
+        input.addEventListener('blur', commit);
+        tab.appendChild(input);
+        requestAnimationFrame(() => {
+          input.focus();
+          input.select();
+        });
+      } else {
+        const label = document.createElement('span');
+        label.textContent = sheet.name;
+        tab.appendChild(label);
+
+        if (sheets.length > 1) {
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.className = 'sheet-tab-close';
+          closeBtn.title = `Delete ${sheet.name}`;
+          closeBtn.textContent = '×';
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSheet(sheet.id);
+          });
+          tab.appendChild(closeBtn);
+        }
+
+        tab.addEventListener('click', () => switchSheet(sheet.id));
+        tab.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          editingSheetId = sheet.id;
+          renderSheetsBar();
+        });
+      }
+
+      list.appendChild(tab);
+    }
+  }
+
+  // =========================================================================
+  // 2. FAST O(1) TREE INDEX & HELPERS
+  // =========================================================================
+  let nodeById = new Map();
+  let childrenByParentId = new Map();
+  let depthById = new Map();
+  let indexDirty = true;
+
+  function rebuildTreeIndex() {
+    nodeById = new Map();
+    childrenByParentId = new Map();
+    depthById = new Map();
+
+    for (const n of nodes) {
+      nodeById.set(n.id, n);
+      let bucket = childrenByParentId.get(n.parentId);
+      if (!bucket) {
+        bucket = [];
+        childrenByParentId.set(n.parentId, bucket);
+      }
+      bucket.push(n);
+    }
+
+    // Compute depths iteratively in a single O(N) pass
+    const stack = (childrenByParentId.get(null) || []).map(n => [n.id, 0]);
+    while (stack.length) {
+      const [id, depth] = stack.pop();
+      depthById.set(id, depth);
+      const kids = childrenByParentId.get(id);
+      if (kids) {
+        for (const k of kids) stack.push([k.id, depth + 1]);
+      }
+    }
+    indexDirty = false;
+  }
+
+  function ensureTreeIndex() {
+    if (indexDirty) rebuildTreeIndex();
+  }
+
+  function invalidateTreeIndex() {
+    indexDirty = true;
+  }
+
+  function getNodeById(id) {
+    ensureTreeIndex();
+    return nodeById.get(id);
+  }
+
+  function getChildren(parentId) {
+    ensureTreeIndex();
+    return childrenByParentId.get(parentId) || [];
+  }
+
+  function hasChildren(id) {
+    ensureTreeIndex();
+    const kids = childrenByParentId.get(id);
+    return Boolean(kids && kids.length > 0);
+  }
+
+  function getDepth(node) {
+    ensureTreeIndex();
+    return depthById.get(node.id) ?? 0;
+  }
+
+  function getSubtreeIds(rootId) {
+    ensureTreeIndex();
+    const ids = new Set([rootId]);
+    const stack = [rootId];
+    while (stack.length) {
+      const currId = stack.pop();
+      const kids = childrenByParentId.get(currId);
+      if (!kids) continue;
+      for (const k of kids) {
+        if (!ids.has(k.id)) {
+          ids.add(k.id);
+          stack.push(k.id);
+        }
+      }
+    }
+    return ids;
+  }
+
+  function getCellToken(node, colKey) {
+    const val = String(node[colKey] ?? '').trim();
+    return val === '' ? BLANK_TOKEN : val;
+  }
+
+  function formatTokenLabel(token) {
+    return token === BLANK_TOKEN ? '(Blanks)' : token;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('statusToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  // =========================================================================
+  // 2B. OPTIONAL COLUMN VALIDATION (Non-Blocking, Zero Interference for Freeform)
+  // =========================================================================
+  function validateCell(node, colKey) {
+    const schema = columnSchemas[colKey];
+    if (!schema || schema.type === 'freeform') return null;
+
+    const raw = String(node[colKey] ?? '').trim();
+    if (raw === '') return null; // Empty values are allowed unless user makes them required
+
+    if (schema.type === 'number') {
+      const num = Number(raw);
+      if (Number.isNaN(num) || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw)) {
+        return `"${raw}" is not a valid number`;
+      }
+      if (schema.integerOnly && !Number.isInteger(num)) {
+        return `${num} must be an integer`;
+      }
+      if (schema.minNum !== '' && num < Number(schema.minNum)) {
+        return `Value ${num} is below min ${schema.minNum}`;
+      }
+      if (schema.maxNum !== '' && num > Number(schema.maxNum)) {
+        return `Value ${num} exceeds max ${schema.maxNum}`;
+      }
+    } else if (schema.type === 'enum') {
+      if (schema.enumOptions.length > 0 && !schema.enumOptions.includes(raw)) {
+        return `"${raw}" is not in allowed options (${schema.enumOptions.join(', ')})`;
+      }
+    } else if (schema.type === 'date') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw))) {
+        return `"${raw}" is not a valid YYYY-MM-DD date`;
+      }
+      if (schema.minDate && raw < schema.minDate) {
+        return `Date ${raw} is before min ${schema.minDate}`;
+      }
+      if (schema.maxDate && raw > schema.maxDate) {
+        return `Date ${raw} is after max ${schema.maxDate}`;
+      }
+    } else if (schema.type === 'boolean') {
+      const lower = raw.toLowerCase();
+      if (!['true', 'false', 'yes', 'no', '1', '0'].includes(lower)) {
+        return `"${raw}" is not a boolean (true/false)`;
+      }
+    }
+    return null;
+  }
+
+  function isTruthyBool(val) {
+    const lower = String(val ?? '').trim().toLowerCase();
+    return lower === 'true' || lower === 'yes' || lower === '1';
+  }
+
+  function getSchemaBadgeLabel(schema) {
+    if (!schema) return '';
+    switch (schema.type) {
+      case 'number': return 'num';
+      case 'enum': return 'enum';
+      case 'date': return 'date';
+      case 'boolean': return 'bool';
+      default: return '';
+    }
+  }
+
+  // =========================================================================
+  // 2C. HIERARCHY-AWARE SORTING (A-Z, Z-A, and Custom Order)
+  // =========================================================================
+  function compareNodesForSort(a, b) {
+    if (!sortState) return 0;
+    const { col, dir, customOrder } = sortState;
+    const schema = columnSchemas[col];
+    const tokA = getCellToken(a, col);
+    const tokB = getCellToken(b, col);
+
+    if (dir === 'custom') {
+      const idxA = customOrder.indexOf(tokA);
+      const idxB = customOrder.indexOf(tokB);
+      const rankA = idxA === -1 ? Number.MAX_SAFE_INTEGER : idxA;
+      const rankB = idxB === -1 ? Number.MAX_SAFE_INTEGER : idxB;
+      if (rankA !== rankB) return rankA - rankB;
+      return tokA.localeCompare(tokB, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    // Always keep blanks at the bottom for A-Z / Z-A
+    if (tokA === BLANK_TOKEN && tokB !== BLANK_TOKEN) return 1;
+    if (tokB === BLANK_TOKEN && tokA !== BLANK_TOKEN) return -1;
+    if (tokA === BLANK_TOKEN && tokB === BLANK_TOKEN) return 0;
+
+    const mult = dir === 'desc' ? -1 : 1;
+    if (schema && schema.type === 'number') {
+      const nA = Number(tokA);
+      const nB = Number(tokB);
+      if (!Number.isNaN(nA) && !Number.isNaN(nB)) {
+        return (nA - nB) * mult;
+      }
+    }
+    return tokA.localeCompare(tokB, undefined, { numeric: true, sensitivity: 'base' }) * mult;
+  }
+
+  function getSortedChildren(parentId) {
+    const children = getChildren(parentId);
+    if (!sortState) return children;
+    return [...children].sort(compareNodesForSort);
+  }
+
+  // =========================================================================
+  // 3. HIERARCHY-AWARE COLUMN FILTERING
+  // =========================================================================
+  function hasAnyActiveFilter() {
+    return nameTextFilter !== '' || COL_KEYS.some(k => columnFilters[k] !== null);
+  }
+
+  function nodeMatchesAllFilters(node) {
+    if (nameTextFilter !== '') {
+      const nameVal = String(node.name ?? '').toLowerCase();
+      if (!nameVal.includes(nameTextFilter.toLowerCase())) return false;
+    }
+    for (const colKey of COL_KEYS) {
+      const allowed = columnFilters[colKey];
+      if (allowed === null) continue;
+      const token = getCellToken(node, colKey);
+      if (!allowed.has(token)) return false;
+    }
+    return true;
+  }
+
+  function buildVisibleRows() {
+    const filtering = hasAnyActiveFilter();
+    const matchedIds = new Set();
+    const ancestorIds = new Set();
+
+    if (filtering) {
+      for (const node of nodes) {
+        if (nodeMatchesAllFilters(node)) {
+          matchedIds.add(node.id);
+          let pId = node.parentId;
+          while (pId !== null) {
+            ancestorIds.add(pId);
+            const parent = getNodeById(pId);
+            pId = parent ? parent.parentId : null;
+          }
+        }
+      }
+    }
+
+    const result = [];
+    function traverse(parentId, depth) {
+      const children = getSortedChildren(parentId);
+      for (const node of children) {
+        const isMatch = !filtering || matchedIds.has(node.id);
+        const isAncestor = ancestorIds.has(node.id);
+
+        if (filtering && !isMatch && !isAncestor) continue;
+
+        const nodeHasKids = hasChildren(node.id);
+        result.push({
+          node,
+          depth,
+          hasChildren: nodeHasKids,
+          isMatch,
+          isAncestorOnly: filtering && !isMatch && isAncestor
+        });
+
+        if (nodeHasKids && (node.expanded || filtering)) {
+          traverse(node.id, depth + 1);
+        }
+      }
+    }
+
+    traverse(null, 0);
+    return result;
+  }
+
+  function getColumnValueCounts(colKey, levelFilter = 'all') {
+    ensureTreeIndex();
+    const counts = new Map();
+
+    // Cascading scope for Item (Tree): when viewing L2/L3, restrict to descendants
+    // of nodes whose tokens are currently checked in draftSelected at shallower levels.
+    let allowedPool = nodes;
+    if (colKey === 'name' && levelFilter !== 'all' && openFilterCol === 'name') {
+      const targetDepth = Number(levelFilter);
+      if (targetDepth > 0 && draftSelected.size > 0) {
+        // Find shallower depths (0 .. targetDepth - 1) where the user made a partial selection
+        let scopedRoots = null;
+        for (let d = 0; d < targetDepth; d++) {
+          const atDepth = [];
+          for (const n of nodes) {
+            if (getDepth(n) === d) atDepth.push(n);
+          }
+          if (atDepth.length === 0) continue;
+          const checkedAtDepth = atDepth.filter(n => draftSelected.has(getCellToken(n, 'name')));
+          if (checkedAtDepth.length > 0 && checkedAtDepth.length < atDepth.length) {
+            if (scopedRoots === null) {
+              scopedRoots = checkedAtDepth;
+            } else {
+              const prevSet = new Set();
+              for (const r of scopedRoots) {
+                for (const id of getSubtreeIds(r.id)) prevSet.add(id);
+              }
+              scopedRoots = checkedAtDepth.filter(n => prevSet.has(n.id));
+            }
+          }
+        }
+
+        if (scopedRoots !== null) {
+          const allowedIds = new Set();
+          for (const r of scopedRoots) {
+            for (const id of getSubtreeIds(r.id)) allowedIds.add(id);
+          }
+          allowedPool = nodes.filter(n => allowedIds.has(n.id));
+        }
+      }
+    }
+
+    for (const node of allowedPool) {
+      if (colKey === 'name' && levelFilter !== 'all' && getDepth(node) !== Number(levelFilter)) {
+        continue;
+      }
+      const token = getCellToken(node, colKey);
+      counts.set(token, (counts.get(token) || 0) + 1);
+    }
+    // Sort alphabetically with (Blanks) at the bottom
+    const entries = Array.from(counts.entries()).sort((a, b) => {
+      if (a[0] === BLANK_TOKEN) return 1;
+      if (b[0] === BLANK_TOKEN) return -1;
+      return a[0].localeCompare(b[0], undefined, { numeric: true, sensitivity: 'base' });
+    });
+    return entries;
+  }
+
+  function openFilterPopover(colKey, anchorBtn) {
+    const popover = document.getElementById('filterPopover');
+    if (openFilterCol === colKey && popover.classList.contains('open')) {
+      closeFilterPopover();
+      return;
+    }
+
+    openFilterCol = colKey;
+    const colMeta = COLUMNS.find(c => c.key === colKey);
+    document.getElementById('popoverTitle').textContent = `Filter: ${colMeta.label}`;
+    const searchEl = document.getElementById('popoverSearch');
+    searchEl.value = colKey === 'name' ? nameTextFilter : '';
+    searchEl.placeholder = colKey === 'name' ? 'Contains... (Enter to apply)' : 'Search values...';
+
+    // Show level pills only for the Tree column
+    draftLevelFilter = 'all';
+    const pillsWrap = document.getElementById('popoverLevelPills');
+    pillsWrap.classList.toggle('open', colKey === 'name');
+    pillsWrap.querySelectorAll('.level-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.level === 'all');
+    });
+
+    // Sync sort button states
+    const schema = columnSchemas[colKey];
+    const ascBtn = document.getElementById('btnSortAsc');
+    const descBtn = document.getElementById('btnSortDesc');
+    const custBtn = document.getElementById('btnSortCustom');
+    const clearSortBtn = document.getElementById('popoverClearSort');
+    ascBtn.textContent = schema.type === 'number' ? '↑ 0 → 9' : '↑ A → Z';
+    descBtn.textContent = schema.type === 'number' ? '↓ 9 → 0' : '↓ Z → A';
+    const isThisSorted = sortState && sortState.col === colKey;
+    ascBtn.classList.toggle('active', Boolean(isThisSorted && sortState.dir === 'asc'));
+    descBtn.classList.toggle('active', Boolean(isThisSorted && sortState.dir === 'desc'));
+    custBtn.classList.toggle('active', Boolean(isThisSorted && sortState.dir === 'custom'));
+    clearSortBtn.style.display = isThisSorted ? 'inline' : 'none';
+
+    // Sync column type & bounds inputs (collapsed by default unless user opens it)
+    document.getElementById('cfgTypeSelect').value = schema.type;
+    document.getElementById('cfgNumMin').value = schema.minNum;
+    document.getElementById('cfgNumMax').value = schema.maxNum;
+    document.getElementById('cfgNumInt').checked = Boolean(schema.integerOnly);
+    document.getElementById('cfgEnumOptions').value = schema.enumOptions.join(', ');
+    document.getElementById('cfgDateMin').value = schema.minDate;
+    document.getElementById('cfgDateMax').value = schema.maxDate;
+    syncTypeBoundsVisibility(schema.type);
+    document.getElementById('typeConfigBody').classList.remove('open');
+    document.getElementById('btnToggleTypeConfig').setAttribute('aria-expanded', 'false');
+    document.getElementById('typeConfigChevron').textContent = '▸';
+
+    const entries = getColumnValueCounts(colKey);
+    if (columnFilters[colKey] === null) {
+      draftSelected = new Set(entries.map(([token]) => token));
+    } else {
+      draftSelected = new Set(columnFilters[colKey]);
+    }
+
+    renderPopoverList();
+
+    // Position cleanly below the funnel button without clipping viewport edges
+    popover.classList.add('open');
+    const rect = anchorBtn.getBoundingClientRect();
+    const popWidth = popover.offsetWidth || 260;
+    const popHeight = popover.offsetHeight || 320;
+    let left = rect.right - popWidth;
+    if (left < 8) left = rect.left;
+    if (left + popWidth > window.innerWidth - 8) left = window.innerWidth - popWidth - 8;
+    let top = rect.bottom + 6;
+    if (top + popHeight > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - popHeight - 6);
+    }
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+
+    document.getElementById('popoverSearch').focus();
+  }
+
+  function closeFilterPopover() {
+    openFilterCol = null;
+    document.getElementById('filterPopover').classList.remove('open');
+  }
+
+  function renderPopoverList() {
+    if (!openFilterCol) return;
+    const listEl = document.getElementById('popoverList');
+    const query = document.getElementById('popoverSearch').value.trim().toLowerCase();
+    const entries = getColumnValueCounts(openFilterCol, openFilterCol === 'name' ? draftLevelFilter : 'all');
+
+    document.getElementById('popoverSelectedCount').textContent =
+            `${draftSelected.size} / ${entries.length}`;
+
+    const filtered = entries.filter(([token]) => {
+      if (!query) return true;
+      return formatTokenLabel(token).toLowerCase().includes(query);
+    });
+
+    listEl.innerHTML = '';
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:12px 6px; text-align:center; color:var(--text-dim); font-size:12px;';
+      empty.textContent = 'No matching values';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    for (const [token, count] of filtered) {
+      const label = document.createElement('label');
+      label.className = 'popover-option';
+
+      const left = document.createElement('span');
+      left.className = 'popover-option-left';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = draftSelected.has(token);
+      cb.addEventListener('change', () => {
+        if (cb.checked) draftSelected.add(token);
+        else draftSelected.delete(token);
+        document.getElementById('popoverSelectedCount').textContent =
+                `${draftSelected.size} / ${entries.length}`;
+      });
+
+      const text = document.createElement('span');
+      text.className = `popover-option-label${token === BLANK_TOKEN ? ' blank-label' : ''}`;
+      text.textContent = formatTokenLabel(token);
+
+      left.appendChild(cb);
+      left.appendChild(text);
+
+      const countBadge = document.createElement('span');
+      countBadge.className = 'popover-count';
+      countBadge.textContent = count;
+
+      label.appendChild(left);
+      label.appendChild(countBadge);
+      listEl.appendChild(label);
+    }
+  }
+
+  function applyPopoverFilter() {
+    if (!openFilterCol) return;
+    const query = document.getElementById('popoverSearch').value.trim();
+
+    if (openFilterCol === 'name') {
+      nameTextFilter = query;
+    }
+
+    const allTokens = getColumnValueCounts(openFilterCol, 'all').map(([t]) => t);
+    if (draftSelected.size === allTokens.length) {
+      // Everything selected -> treat as unfiltered
+      columnFilters[openFilterCol] = null;
+    } else {
+      columnFilters[openFilterCol] = new Set(draftSelected);
+    }
+    closeFilterPopover();
+    render();
+    showToast(openFilterCol === 'name' && nameTextFilter ? `Filtered: "${nameTextFilter}"` : 'Filter applied');
+  }
+
+  function resetAllFilters() {
+    nameTextFilter = '';
+    for (const key of COL_KEYS) columnFilters[key] = null;
+    closeFilterPopover();
+    render();
+    showToast('Filters reset');
+  }
+
+  function syncTypeBoundsVisibility(type) {
+    document.getElementById('cfgBoundsNumber').style.display = type === 'number' ? 'flex' : 'none';
+    document.getElementById('cfgBoundsEnum').style.display = type === 'enum' ? 'flex' : 'none';
+    document.getElementById('cfgBoundsDate').style.display = type === 'date' ? 'flex' : 'none';
+  }
+
+  function applyTypeConfig() {
+    if (!openFilterCol) return;
+    const targetCol = openFilterCol;
+    const type = document.getElementById('cfgTypeSelect').value;
+    const enumRaw = document.getElementById('cfgEnumOptions').value;
+    const enumOptions = enumRaw
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+    columnSchemas[targetCol] = {
+      type,
+      minNum: document.getElementById('cfgNumMin').value,
+      maxNum: document.getElementById('cfgNumMax').value,
+      integerOnly: document.getElementById('cfgNumInt').checked,
+      enumOptions,
+      minDate: document.getElementById('cfgDateMin').value,
+      maxDate: document.getElementById('cfgDateMax').value
+    };
+
+    const colLabel = COLUMNS.find(c => c.key === targetCol).label;
+    sendOp({ op: 'SET_SCHEMA', sheetId: activeSheetId, colKey: targetCol, schema: columnSchemas[targetCol] });
+    closeFilterPopover();
+    render();
+    showToast(type === 'freeform' ? `${colLabel} set to Freeform` : `${colLabel} type set to ${type}`);
+  }
+
+  function applySort(dir) {
+    if (!openFilterCol) return;
+    sortState = { col: openFilterCol, dir, customOrder: [] };
+    const colLabel = COLUMNS.find(c => c.key === openFilterCol).label;
+    closeFilterPopover();
+    render();
+    showToast(`Sorted ${colLabel} (${dir === 'asc' ? 'A→Z' : 'Z→A'})`);
+  }
+
+  function clearSort() {
+    sortState = null;
+    closeFilterPopover();
+    render();
+    showToast('Sort cleared');
+  }
+
+  // Custom Sort Modal
+  function openCustomSortModal(colKey) {
+    customSortCol = colKey;
+    const colMeta = COLUMNS.find(c => c.key === colKey);
+    document.getElementById('customSortTitle').textContent = `Custom Sort: ${colMeta.label}`;
+
+    const entries = getColumnValueCounts(colKey).map(([tok]) => tok);
+    if (sortState && sortState.col === colKey && sortState.dir === 'custom' && sortState.customOrder.length) {
+      const existing = sortState.customOrder.filter(t => entries.includes(t));
+      const missing = entries.filter(t => !existing.includes(t));
+      customSortDraft = [...existing, ...missing];
+    } else {
+      customSortDraft = [...entries];
+    }
+
+    closeFilterPopover();
+    renderCustomSortList();
+    document.getElementById('customSortModal').classList.add('open');
+  }
+
+  function closeCustomSortModal() {
+    customSortCol = null;
+    document.getElementById('customSortModal').classList.remove('open');
+  }
+
+  function renderCustomSortList() {
+    const list = document.getElementById('customSortList');
+    list.innerHTML = '';
+
+    customSortDraft.forEach((token, idx) => {
+      const item = document.createElement('div');
+      item.className = 'custom-sort-item';
+      item.draggable = true;
+
+      item.addEventListener('dragstart', (e) => {
+        draggedSortIndex = idx;
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      item.addEventListener('dragend', () => {
+        draggedSortIndex = null;
+        item.classList.remove('dragging');
+        list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      });
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (draggedSortIndex !== null && draggedSortIndex !== idx) {
+          item.classList.add('drag-over');
+        }
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+        if (draggedSortIndex === null || draggedSortIndex === idx) return;
+        const [moved] = customSortDraft.splice(draggedSortIndex, 1);
+        customSortDraft.splice(idx, 0, moved);
+        draggedSortIndex = null;
+        renderCustomSortList();
+      });
+
+      const left = document.createElement('div');
+      left.className = 'custom-sort-item-left';
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⋮⋮';
+
+      const label = document.createElement('span');
+      label.textContent = formatTokenLabel(token);
+      if (token === BLANK_TOKEN) {
+        label.style.fontStyle = 'italic';
+        label.style.color = 'var(--text-muted)';
+      }
+
+      left.appendChild(handle);
+      left.appendChild(label);
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'custom-sort-controls';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'btn btn-sm';
+      upBtn.style.padding = '2px 6px';
+      upBtn.textContent = '↑';
+      upBtn.disabled = idx === 0;
+      upBtn.addEventListener('click', () => {
+        const [m] = customSortDraft.splice(idx, 1);
+        customSortDraft.splice(idx - 1, 0, m);
+        renderCustomSortList();
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'btn btn-sm';
+      downBtn.style.padding = '2px 6px';
+      downBtn.textContent = '↓';
+      downBtn.disabled = idx === customSortDraft.length - 1;
+      downBtn.addEventListener('click', () => {
+        const [m] = customSortDraft.splice(idx, 1);
+        customSortDraft.splice(idx + 1, 0, m);
+        renderCustomSortList();
+      });
+
+      ctrls.appendChild(upBtn);
+      ctrls.appendChild(downBtn);
+
+      item.appendChild(left);
+      item.appendChild(ctrls);
+      list.appendChild(item);
+    });
+  }
+
+  // =========================================================================
+  // 5. RENDERING (Header, Active Filter Chips, Tree Rows)
+  // =========================================================================
+  function renderHeader() {
+    const thead = document.getElementById('gridHead');
+    thead.innerHTML = '';
+    const tr = document.createElement('tr');
+    const visCols = getVisibleColumns();
+
+    for (const col of visCols) {
+      const th = document.createElement('th');
+      if (col.width) th.style.width = col.width;
+      else th.style.width = '140px';
+      const inner = document.createElement('div');
+      inner.className = 'th-inner';
+
+      const titleGroup = document.createElement('div');
+      titleGroup.className = 'th-title-group';
+
+      const title = document.createElement('span');
+      title.className = 'th-title';
+      title.textContent = col.label;
+      titleGroup.appendChild(title);
+
+      // Only show type badge if user explicitly changed away from Freeform
+      const schema = columnSchemas[col.key];
+      const typeBadgeLabel = getSchemaBadgeLabel(schema);
+      if (typeBadgeLabel) {
+        const tb = document.createElement('span');
+        tb.className = 'th-type-badge';
+        tb.textContent = typeBadgeLabel;
+        tb.title = `Column type: ${schema.type}`;
+        titleGroup.appendChild(tb);
+      }
+
+      // Subtle sort direction indicator
+      if (sortState && sortState.col === col.key) {
+        const si = document.createElement('span');
+        si.className = 'th-sort-indicator';
+        si.textContent = sortState.dir === 'asc' ? '↑' : sortState.dir === 'desc' ? '↓' : '⇅';
+        si.title = sortState.dir === 'custom' ? 'Sorted (Custom Order)' : `Sorted (${sortState.dir})`;
+        titleGroup.appendChild(si);
+      }
+
+      const isFiltered = columnFilters[col.key] !== null || (col.key === 'name' && nameTextFilter !== '');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-btn${isFiltered ? ' active' : ''}`;
+      btn.title = columnFilters[col.key] !== null
+              ? `Filtered (${columnFilters[col.key].size} selected)`
+              : `Sort, type & filter ${col.label}`;
+      btn.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="${isFiltered ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+        `;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFilterPopover(col.key, btn);
+      });
+
+      inner.appendChild(titleGroup);
+      inner.appendChild(btn);
+      th.appendChild(inner);
+      tr.appendChild(th);
+    }
+
+    thead.appendChild(tr);
+  }
+
+  function renderFilterChips() {
+    const bar = document.getElementById('chipsBar');
+    const list = document.getElementById('chipsList');
+    const resetBtn = document.getElementById('btnResetFilters');
+    list.innerHTML = '';
+
+    const activeCols = COLUMNS.filter(c => columnFilters[c.key] !== null);
+    const hasNameText = nameTextFilter !== '';
+    resetBtn.disabled = activeCols.length === 0 && !hasNameText;
+    bar.classList.toggle('has-chips', activeCols.length > 0 || hasNameText);
+
+    if (hasNameText) {
+      const chip = document.createElement('span');
+      chip.className = 'filter-chip';
+      chip.innerHTML = `<strong>Item contains:</strong> "${nameTextFilter}"`;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'chip-remove';
+      removeBtn.title = 'Clear text filter';
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', () => {
+        nameTextFilter = '';
+        render();
+      });
+
+      chip.appendChild(removeBtn);
+      list.appendChild(chip);
+    }
+
+    for (const col of activeCols) {
+      const selected = Array.from(columnFilters[col.key]).map(formatTokenLabel);
+      const summary = selected.length === 0
+              ? 'None'
+              : selected.length <= 2
+                      ? selected.join(', ')
+                      : `${selected.length} selected`;
+
+      const chip = document.createElement('span');
+      chip.className = 'filter-chip';
+      chip.innerHTML = `<strong>${col.label}:</strong> ${summary}`;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'chip-remove';
+      removeBtn.title = `Clear ${col.label} filter`;
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', () => {
+        columnFilters[col.key] = null;
+        render();
+      });
+
+      chip.appendChild(removeBtn);
+      list.appendChild(chip);
+    }
+  }
+
+  function getStatusBadgeClass(status) {
+    switch (status) {
+      case 'Active': return 'badge badge-active';
+      case 'Draft': return 'badge badge-draft';
+      case 'Deprecated': return 'badge badge-deprecated';
+      case 'Blocked': return 'badge badge-blocked';
+      default: return 'badge badge-neutral';
+    }
+  }
+
+  function getEnvBadgeClass(env) {
+    if (env === 'PROD') return 'badge badge-mono badge-prod';
+    if (env === 'NON-PROD') return 'badge badge-mono badge-nonprod';
+    return 'badge badge-mono badge-neutral';
+  }
+
+  // Lightweight in-place selection update (preserves dblclick target!)
+  function updateSelectionHighlight() {
+    const tbody = document.getElementById('gridBody');
+    const visKeys = getVisibleColKeys();
+    const activeIdStr = activeNodeId !== null ? String(activeNodeId) : '';
+    tbody.querySelectorAll('tr.tree-row').forEach(tr => {
+      const rowId = tr.dataset.id;
+      tr.classList.toggle('row-selected', rowId === activeIdStr);
+      tr.querySelectorAll('td').forEach((td, i) => {
+        const isActive = rowId === activeIdStr && visKeys[i] === activeCol;
+        td.classList.toggle('cell-active', isActive);
+      });
+    });
+    sendCursor();
+  }
+
+  // Lightweight in-place collaborator cursor overlay (zero DOM rebuild, never steals focus)
+  const remotePeers = new Map(); // clientId -> { user, sheetId, nodeId, col }
+
+  function updatePeerHighlights() {
+    const tbody = document.getElementById('gridBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('td.cell-peer').forEach(td => td.classList.remove('cell-peer'));
+    tbody.querySelectorAll('.peer-cursor-tag').forEach(el => el.remove());
+
+    const visKeys = getVisibleColKeys();
+    const rowMap = new Map();
+    tbody.querySelectorAll('tr.tree-row').forEach(tr => rowMap.set(tr.dataset.id, tr));
+
+    for (const peer of remotePeers.values()) {
+      if (!peer || peer.sheetId !== activeSheetId) continue;
+      const tr = rowMap.get(String(peer.nodeId));
+      if (!tr) continue;
+      const colIdx = visKeys.indexOf(peer.col);
+      if (colIdx < 0) continue;
+      const td = tr.children[colIdx];
+      if (!td) continue;
+      td.classList.add('cell-peer');
+      const tag = document.createElement('span');
+      tag.className = 'peer-cursor-tag';
+      tag.textContent = peer.user;
+      td.appendChild(tag);
+    }
+  }
+
+  function render() {
+    renderHeader();
+    renderFilterChips();
+
+    const visCols = getVisibleColumns();
+    const footerCell = document.getElementById('addRowFooterCell');
+    if (footerCell) footerCell.colSpan = Math.max(1, visCols.length);
+
+    const tbody = document.getElementById('gridBody');
+    const emptyState = document.getElementById('emptyState');
+
+    visibleRowsCache = buildVisibleRows();
+    document.getElementById('rowCount').textContent = `${visibleRowsCache.length} / ${nodes.length} rows`;
+
+    if (visibleRowsCache.length === 0) {
+      tbody.innerHTML = '';
+      emptyState.classList.add('visible');
+      return;
+    }
+    emptyState.classList.remove('visible');
+
+    const fragment = document.createDocumentFragment();
+
+    for (const row of visibleRowsCache) {
+      const { node, depth, hasChildren: nodeHasKids, isAncestorOnly } = row;
+      const tr = document.createElement('tr');
+      tr.className = `tree-row${node.id === activeNodeId ? ' row-selected' : ''}${isAncestorOnly ? ' ancestor-only' : ''}`;
+      tr.dataset.id = String(node.id);
+
+      for (const col of visCols) {
+        const colKey = col.key;
+        const schema = columnSchemas[colKey];
+        const td = document.createElement('td');
+        const isCellActive = node.id === activeNodeId && activeCol === colKey;
+        const isEditing = editingCell && editingCell.id === node.id && editingCell.col === colKey;
+        const violation = validateCell(node, colKey);
+
+        if (isCellActive && !isEditing) td.classList.add('cell-active');
+        if (violation && !isEditing) {
+          td.classList.add('cell-invalid');
+          td.title = violation;
+        }
+
+        // Lightweight selection on mousedown so DOM isn't destroyed before dblclick
+        td.addEventListener('mousedown', (e) => {
+          if (isEditing || e.target.closest('button') || e.target.tagName === 'INPUT') return;
+          activeNodeId = node.id;
+          activeCol = colKey;
+          updateSelectionHighlight();
+        });
+
+        td.addEventListener('dblclick', (e) => {
+          if (isEditing || e.target.closest('button') || e.target.type === 'checkbox') return;
+          e.stopPropagation();
+          activeNodeId = node.id;
+          activeCol = colKey;
+          startEditing(node.id, colKey);
+        });
+
+        if (colKey === 'name') {
+          // Vertical indentation guides
+          for (let d = 0; d < depth; d++) {
+            const guide = document.createElement('span');
+            guide.className = 'tree-guide';
+            guide.style.left = `${18 + d * 20}px`;
+            td.appendChild(guide);
+          }
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'tree-cell-inner';
+          wrapper.style.paddingLeft = `${depth * 20}px`;
+
+          // Parent collapse/expand toggle
+          if (nodeHasKids) {
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'toggle-btn';
+            toggle.textContent = node.expanded ? '−' : '+';
+            toggle.title = node.expanded ? 'Collapse group' : 'Expand group';
+            toggle.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              node.expanded = !node.expanded;
+              activeNodeId = node.id;
+              render();
+            });
+            wrapper.appendChild(toggle);
+          } else {
+            const dot = document.createElement('span');
+            dot.className = 'toggle-leaf';
+            dot.textContent = '•';
+            wrapper.appendChild(dot);
+          }
+
+          if (isEditing) {
+            wrapper.appendChild(createEditorForColumn(node, colKey));
+          } else {
+            const label = document.createElement('span');
+            label.className = `node-name depth-${Math.min(depth, 2)}`;
+            label.textContent = node.name || '(untitled)';
+            wrapper.appendChild(label);
+
+            const actions = document.createElement('div');
+            actions.className = 'row-actions';
+
+            const addChildBtn = document.createElement('button');
+            addChildBtn.type = 'button';
+            addChildBtn.className = 'row-action-btn';
+            addChildBtn.title = 'Add Child row';
+            addChildBtn.textContent = '+Child';
+            addChildBtn.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              insertChild(node.id);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'row-action-btn danger';
+            delBtn.title = 'Delete row & subtree';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              deleteNode(node.id);
+            });
+
+            actions.appendChild(addChildBtn);
+            actions.appendChild(delBtn);
+            wrapper.appendChild(actions);
+          }
+
+          td.appendChild(wrapper);
+        } else if (schema && schema.type === 'boolean' && !isEditing) {
+          const wrap = document.createElement('label');
+          wrap.className = 'bool-cell-wrap';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = isTruthyBool(node[colKey]);
+          cb.addEventListener('change', (e) => {
+            e.stopPropagation();
+            node[colKey] = cb.checked ? 'true' : 'false';
+            sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col: colKey, value: node[colKey] });
+            render();
+          });
+          const lbl = document.createElement('span');
+          lbl.className = 'bool-label';
+          lbl.textContent = node[colKey] === '' ? 'false' : (isTruthyBool(node[colKey]) ? 'true' : 'false');
+          wrap.appendChild(cb);
+          wrap.appendChild(lbl);
+          td.appendChild(wrap);
+        } else if (colKey === 'status') {
+          if (isEditing) {
+            td.appendChild(createEditorForColumn(node, colKey, STATUS_OPTIONS));
+          } else {
+            const badge = document.createElement('span');
+            badge.className = getStatusBadgeClass(node.status);
+            badge.textContent = node.status || '—';
+            td.appendChild(badge);
+          }
+        } else if (colKey === 'env') {
+          if (isEditing) {
+            td.appendChild(createEditorForColumn(node, colKey, ENV_OPTIONS));
+          } else {
+            const badge = document.createElement('span');
+            badge.className = getEnvBadgeClass(node.env);
+            badge.textContent = node.env || '—';
+            td.appendChild(badge);
+          }
+        } else {
+          if (isEditing) {
+            td.appendChild(createEditorForColumn(node, colKey));
+          } else {
+            td.classList.add('text-muted');
+            td.textContent = node[colKey] || '';
+          }
+        }
+
+        if (violation && !isEditing) {
+          const dot = document.createElement('span');
+          dot.className = 'cell-warn-dot';
+          dot.title = violation;
+          td.appendChild(dot);
+        }
+
+        tr.appendChild(td);
+      }
+
+      fragment.appendChild(tr);
+    }
+
+    tbody.innerHTML = '';
+    tbody.appendChild(fragment);
+    updatePeerHighlights();
+
+    if (editingCell) {
+      const input = tbody.querySelector('.cell-input');
+      if (input) {
+        requestAnimationFrame(() => {
+          input.focus();
+          if (input.tagName === 'INPUT' && input.type === 'text' && typeof input.select === 'function') {
+            input.select();
+          }
+        });
+      }
+    }
+  }
+
+  function createEditorForColumn(node, colKey, defaultSelectOptions) {
+    const schema = columnSchemas[colKey] || { type: 'freeform', enumOptions: [] };
+    if (schema.type === 'enum') {
+      const opts = ['', ...(schema.enumOptions || [])];
+      if (node[colKey] && !opts.includes(node[colKey])) opts.push(node[colKey]);
+      return createSelectInput(node, colKey, opts);
+    }
+    if (schema.type === 'date') {
+      return createTypedInput(node, colKey, 'date');
+    }
+    if (schema.type === 'number') {
+      return createTypedInput(node, colKey, 'number');
+    }
+    if (defaultSelectOptions) {
+      return createSelectInput(node, colKey, defaultSelectOptions);
+    }
+    return createTextInput(node, colKey);
+  }
+
+  function createTypedInput(node, col, inputType) {
+    const input = document.createElement('input');
+    input.type = inputType;
+    input.className = 'cell-input';
+    input.value = node[col] || '';
+
+    let done = false;
+    const commit = () => {
+      if (done) return;
+      done = true;
+      const nextVal = input.value.trim();
+      if (node[col] !== nextVal) {
+        node[col] = nextVal;
+        sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col, value: nextVal });
+      }
+      editingCell = null;
+      flushPendingRemoteRenders();
+      render();
+    };
+
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        done = true;
+        editingCell = null;
+        flushPendingRemoteRenders();
+        render();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        commit();
+        const visKeys = getVisibleColKeys();
+        const curIdx = visKeys.indexOf(col);
+        const nextIdx = e.shiftKey ? curIdx - 1 : curIdx + 1;
+        if (nextIdx >= 0 && nextIdx < visKeys.length) {
+          activeCol = visKeys[nextIdx];
+          sendCursor();
+          startEditing(node.id, activeCol);
+        }
+      }
+    });
+
+    input.addEventListener('blur', commit);
+    return input;
+  }
+
+  function createTextInput(node, col) {
+    return createTypedInput(node, col, 'text');
+  }
+
+  function createSelectInput(node, col, options) {
+    const select = document.createElement('select');
+    select.className = 'cell-input';
+
+    for (const optVal of options) {
+      const opt = document.createElement('option');
+      opt.value = optVal;
+      opt.textContent = optVal === '' ? '— (Blank)' : optVal;
+      if (String(node[col] ?? '') === optVal) opt.selected = true;
+      select.appendChild(opt);
+    }
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (node[col] !== select.value) {
+        node[col] = select.value;
+        sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col, value: select.value });
+      }
+      editingCell = null;
+      flushPendingRemoteRenders();
+      render();
+    };
+
+    select.addEventListener('change', finish);
+    select.addEventListener('blur', finish);
+    select.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        done = true;
+        editingCell = null;
+        flushPendingRemoteRenders();
+        render();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        finish();
+      }
+    });
+    return select;
+  }
+
+  function startEditing(id, col) {
+    editingCell = { id, col };
+    sendCursor();
+    render();
+  }
+
+  // =========================================================================
+  // 6. TREE MUTATIONS & KEYBOARD ACTIONS
+  // =========================================================================
+  function createEmptyRowObject(parentId, envVal, statusVal) {
+    const obj = {
+      id: mintId(),
+      parentId: parentId,
+      expanded: true,
+      name: '',
+      env: envVal,
+      status: statusVal,
+      owner: '',
+      notes: ''
+    };
+    for (const k of COL_KEYS) {
+      if (!(k in obj)) obj[k] = '';
+    }
+    return obj;
+  }
+
+  function addRootRow() {
+    const newNode = createEmptyRowObject(null, '', 'Draft');
+    nodes.push(newNode);
+    invalidateTreeIndex();
+    activeNodeId = newNode.id;
+    activeCol = 'name';
+    editingCell = { id: newNode.id, col: 'name' };
+    sendOp({ op: 'INSERT_NODE', sheetId: activeSheetId, node: stripLocalNodeProps(newNode), afterNodeId: null });
+    sendCursor();
+    render();
+    const wrapper = document.getElementById('gridWrapper');
+    if (wrapper) wrapper.scrollTop = wrapper.scrollHeight;
+    showToast('Added root row');
+  }
+
+  function insertSibling(refId) {
+    const refNode = getNodeById(refId);
+    if (!refNode) return;
+    const newNode = createEmptyRowObject(refNode.parentId, refNode.env || '', refNode.status || 'Draft');
+    const idx = nodes.findIndex(n => n.id === refId);
+    nodes.splice(idx + 1, 0, newNode);
+    invalidateTreeIndex();
+    activeNodeId = newNode.id;
+    activeCol = 'name';
+    editingCell = { id: newNode.id, col: 'name' };
+    sendOp({ op: 'INSERT_NODE', sheetId: activeSheetId, node: stripLocalNodeProps(newNode), afterNodeId: refId });
+    sendCursor();
+    render();
+    showToast('Inserted sibling');
+  }
+
+  function insertChild(parentId) {
+    const parent = getNodeById(parentId);
+    if (!parent) return;
+    parent.expanded = true;
+    const newNode = createEmptyRowObject(parent.id, parent.env || '', 'Draft');
+    const idx = nodes.findIndex(n => n.id === parentId);
+    nodes.splice(idx + 1, 0, newNode);
+    invalidateTreeIndex();
+    activeNodeId = newNode.id;
+    activeCol = 'name';
+    editingCell = { id: newNode.id, col: 'name' };
+    sendOp({ op: 'INSERT_NODE', sheetId: activeSheetId, node: stripLocalNodeProps(newNode), afterNodeId: parentId });
+    sendCursor();
+    render();
+    showToast('Added child row');
+  }
+
+  function indentNode(nodeId) {
+    const node = getNodeById(nodeId);
+    if (!node) return;
+    const siblings = getChildren(node.parentId);
+    const sIdx = siblings.findIndex(n => n.id === nodeId);
+    if (sIdx <= 0) return;
+    const newParent = siblings[sIdx - 1];
+    node.parentId = newParent.id;
+    newParent.expanded = true;
+    invalidateTreeIndex();
+    sendOp({ op: 'SET_PARENT', sheetId: activeSheetId, nodeId: node.id, parentId: node.parentId });
+    render();
+    showToast('Indented');
+  }
+
+  function outdentNode(nodeId) {
+    const node = getNodeById(nodeId);
+    if (!node || node.parentId === null) return;
+    const parent = getNodeById(node.parentId);
+    node.parentId = parent ? parent.parentId : null;
+    invalidateTreeIndex();
+    sendOp({ op: 'SET_PARENT', sheetId: activeSheetId, nodeId: node.id, parentId: node.parentId });
+    render();
+    showToast('Outdented');
+  }
+
+  function moveSubtree(nodeId, direction) {
+    const node = getNodeById(nodeId);
+    if (!node) return;
+    const siblings = getChildren(node.parentId);
+    const sIdx = siblings.findIndex(n => n.id === nodeId);
+    const targetIdx = sIdx + direction;
+    if (targetIdx < 0 || targetIdx >= siblings.length) return;
+
+    const swapSibling = siblings[targetIdx];
+    const idxA = nodes.findIndex(n => n.id === node.id);
+    const idxB = nodes.findIndex(n => n.id === swapSibling.id);
+    const temp = nodes[idxA];
+    nodes[idxA] = nodes[idxB];
+    nodes[idxB] = temp;
+    invalidateTreeIndex();
+    sortState = null; // Manual reorder overrides active sort
+    sendOp({ op: 'SWAP_NODES', sheetId: activeSheetId, nodeIdA: node.id, nodeIdB: swapSibling.id });
+    render();
+    showToast(direction < 0 ? 'Moved up' : 'Moved down');
+  }
+
+  function deleteNode(nodeId) {
+    const toRemove = getSubtreeIds(nodeId);
+    if (toRemove.size === 0) return;
+    nodes = nodes.filter(n => !toRemove.has(n.id));
+    invalidateTreeIndex();
+    if (toRemove.has(activeNodeId)) {
+      activeNodeId = nodes.length > 0 ? nodes[0].id : null;
+    }
+    sendOp({ op: 'DELETE_NODES', sheetId: activeSheetId, nodeIds: Array.from(toRemove) });
+    sendCursor();
+    render();
+    showToast(`Deleted ${toRemove.size} row(s)`);
+  }
+
+  function setExpandLevel(maxLevel) {
+    for (const node of nodes) {
+      if (!hasChildren(node.id)) continue;
+      const depth = getDepth(node);
+      node.expanded = depth < maxLevel - 1;
+      if (maxLevel === 0) node.expanded = false;
+      if (maxLevel >= 99) node.expanded = true;
+    }
+    render();
+  }
+
+  function exportFlatCsv() {
+    const visCols = getVisibleColumns().filter(c => c.key !== 'name');
+    const headers = ['Top', 'Middle', 'Leaf', ...visCols.map(c => c.label)];
+    const rows = [headers.join(',')];
+
+    const escapeCsv = (val) => {
+      const s = String(val ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    for (const node of nodes) {
+      const path = [];
+      let curr = node;
+      while (curr) {
+        path.unshift(curr.name);
+        curr = curr.parentId !== null ? getNodeById(curr.parentId) : null;
+      }
+      const top = path[0] || '';
+      const middle = path[1] || '';
+      const leaf = path.slice(2).join(' / ') || '';
+      const extraVals = visCols.map(c => node[c.key] ?? '');
+      rows.push([top, middle, leaf, ...extraVals].map(escapeCsv).join(','));
+    }
+
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tree-grid-export.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Exported Flat CSV');
+  }
+
+  // =========================================================================
+  // 6B. COLUMNS MANAGER (Add, Hide / Unhide)
+  // =========================================================================
+  function renderColumnsList() {
+    const list = document.getElementById('columnsList');
+    list.innerHTML = '';
+
+    for (const col of COLUMNS) {
+      const label = document.createElement('label');
+      label.className = 'popover-option';
+
+      const left = document.createElement('span');
+      left.className = 'popover-option-left';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !col.hidden;
+      cb.disabled = col.key === 'name'; // Keep primary tree column visible
+      cb.addEventListener('change', () => {
+        col.hidden = !cb.checked;
+        if (col.hidden && activeCol === col.key) {
+          activeCol = 'name';
+        }
+        sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
+        render();
+        showToast(col.hidden ? `Hidden ${col.label}` : `Showing ${col.label}`);
+      });
+
+      const text = document.createElement('span');
+      text.className = 'popover-option-label';
+      text.textContent = col.label;
+
+      left.appendChild(cb);
+      left.appendChild(text);
+      label.appendChild(left);
+      list.appendChild(label);
+    }
+  }
+
+  function openColumnsPopover(anchorBtn) {
+    const pop = document.getElementById('columnsPopover');
+    if (pop.classList.contains('open')) {
+      pop.classList.remove('open');
+      return;
+    }
+    closeFilterPopover();
+    renderColumnsList();
+    pop.classList.add('open');
+
+    const rect = anchorBtn.getBoundingClientRect();
+    const popW = pop.offsetWidth || 260;
+    let left = rect.right - popW;
+    if (left < 8) left = rect.left;
+    if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${rect.bottom + 6}px`;
+
+    document.getElementById('newColNameInput').value = '';
+    document.getElementById('newColNameInput').focus();
+  }
+
+  function addNewColumn() {
+    const input = document.getElementById('newColNameInput');
+    const label = input.value.trim();
+    if (!label) return;
+
+    const key = `col_${mintId().slice(0, 8)}`;
+    nextColId++;
+    COLUMNS.push({ key, label, width: '150px', hidden: false });
+    COL_KEYS = COLUMNS.map(c => c.key);
+    columnFilters[key] = null;
+    columnSchemas[key] = {
+      type: 'freeform',
+      minNum: '',
+      maxNum: '',
+      integerOnly: false,
+      enumOptions: [],
+      minDate: '',
+      maxDate: ''
+    };
+    for (const n of nodes) {
+      if (!(key in n)) n[key] = '';
+    }
+
+    input.value = '';
+    sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
+    renderColumnsList();
+    render();
+    showToast(`Added column "${label}"`);
+  }
+
+  // =========================================================================
+  // 6C. REAL-TIME COLLABORATIVE WEBSOCKET CLIENT (Graceful standalone fallback)
+  // =========================================================================
+  const pathParts = window.location.pathname.split('/').filter(Boolean);
+  const currentDocId = (pathParts[0] === 'doc' && pathParts[1]) ? decodeURIComponent(pathParts[1]) : 'default';
+  const myUserName = 'User-' + Math.floor(100 + Math.random() * 900);
+  let ws = null;
+  let peerCount = 1;
+  let pendingGridRender = false;
+  let pendingSheetsRender = false;
+
+  function stripLocalNodeProps(n) {
+    const copy = { ...n };
+    delete copy.expanded;
+    copy.id = String(copy.id);
+    copy.parentId = (copy.parentId === null || copy.parentId === undefined || copy.parentId === '') ? null : String(copy.parentId);
+    return copy;
+  }
+
+  function serializeSheetForSync(sheet) {
+    const st = sheet.id === activeSheetId ? snapshotCurrentSheet() : sheet.state;
+    const cleanSchemas = {};
+    for (const k of Object.keys(st.columnSchemas)) {
+      cleanSchemas[k] = {
+        ...st.columnSchemas[k],
+        enumOptions: [...(st.columnSchemas[k].enumOptions || [])]
+      };
+    }
+    return {
+      id: String(sheet.id),
+      name: sheet.name,
+      columns: st.COLUMNS.map(c => ({ ...c })),
+      columnSchemas: cleanSchemas,
+      nodes: st.nodes.map(stripLocalNodeProps)
+    };
+  }
+
+  function serializeSharedDoc() {
+    const cur = sheets.find(s => s.id === activeSheetId);
+    if (cur) cur.state = snapshotCurrentSheet();
+    return {
+      sheets: sheets.map(serializeSheetForSync)
+    };
+  }
+
+  function normalizeIncomingNode(rawNode, prevExpandedMap) {
+    const id = String(rawNode.id);
+    const parentId = (rawNode.parentId === null || rawNode.parentId === undefined || rawNode.parentId === '')
+            ? null
+            : String(rawNode.parentId);
+    return {
+      ...rawNode,
+      id,
+      parentId,
+      expanded: prevExpandedMap && prevExpandedMap.has(id) ? prevExpandedMap.get(id) : true
+    };
+  }
+
+  function hydrateSheetFromRemote(remoteSheet, existingLocalState) {
+    const prevExpanded = new Map();
+    if (existingLocalState && Array.isArray(existingLocalState.nodes)) {
+      for (const n of existingLocalState.nodes) prevExpanded.set(String(n.id), Boolean(n.expanded));
+    }
+    const cols = Array.isArray(remoteSheet.columns) && remoteSheet.columns.length > 0
+            ? remoteSheet.columns.map(c => ({ ...c }))
+            : createBlankSheetState().COLUMNS;
+    const keys = cols.map(c => c.key);
+
+    const filters = {};
+    for (const k of keys) {
+      filters[k] = (existingLocalState && existingLocalState.columnFilters && existingLocalState.columnFilters[k])
+              ? new Set(existingLocalState.columnFilters[k])
+              : null;
+    }
+
+    const schemas = {};
+    for (const k of keys) {
+      const rs = remoteSheet.columnSchemas && remoteSheet.columnSchemas[k];
+      schemas[k] = rs ? {
+        type: rs.type || 'freeform',
+        minNum: rs.minNum ?? '',
+        maxNum: rs.maxNum ?? '',
+        integerOnly: Boolean(rs.integerOnly),
+        enumOptions: Array.isArray(rs.enumOptions) ? [...rs.enumOptions] : [],
+        minDate: rs.minDate ?? '',
+        maxDate: rs.maxDate ?? ''
+      } : {
+        type: 'freeform', minNum: '', maxNum: '', integerOnly: false, enumOptions: [], minDate: '', maxDate: ''
+      };
+    }
+
+    const hydratedNodes = (remoteSheet.nodes || []).map(n => normalizeIncomingNode(n, prevExpanded));
+    const keepActiveId = existingLocalState && hydratedNodes.some(n => n.id === existingLocalState.activeNodeId)
+            ? existingLocalState.activeNodeId
+            : (hydratedNodes[0] ? hydratedNodes[0].id : null);
+    const keepActiveCol = existingLocalState && keys.includes(existingLocalState.activeCol)
+            ? existingLocalState.activeCol
+            : 'name';
+
+    return {
+      nodes: hydratedNodes,
+      nextId: 22,
+      COLUMNS: cols,
+      COL_KEYS: keys,
+      nextColId: keys.length + 1,
+      columnFilters: filters,
+      columnSchemas: schemas,
+      nameTextFilter: existingLocalState ? (existingLocalState.nameTextFilter || '') : '',
+      sortState: existingLocalState ? existingLocalState.sortState : null,
+      activeNodeId: keepActiveId,
+      activeCol: keepActiveCol
+    };
+  }
+
+  function applyFullRemoteDoc(remoteDoc) {
+    if (!remoteDoc || !Array.isArray(remoteDoc.sheets) || remoteDoc.sheets.length === 0) return;
+    const cur = sheets.find(s => s.id === activeSheetId);
+    if (cur) cur.state = snapshotCurrentSheet();
+
+    const prevById = new Map(sheets.map(s => [String(s.id), s.state]));
+    sheets = remoteDoc.sheets.map(rs => ({
+      id: String(rs.id),
+      name: rs.name || 'Sheet',
+      state: hydrateSheetFromRemote(rs, prevById.get(String(rs.id)))
+    }));
+    nextSheetId = Math.max(nextSheetId, sheets.length + 1);
+
+    if (!sheets.some(s => s.id === activeSheetId)) {
+      activeSheetId = sheets[0].id;
+    }
+    const activeTarget = sheets.find(s => s.id === activeSheetId);
+    loadSheetState(activeTarget.state);
+    scheduleOrRunRender(true, true);
+  }
+
+  function scheduleOrRunRender(needGrid, needSheets) {
+    if (editingCell || editingSheetId) {
+      if (needGrid) pendingGridRender = true;
+      if (needSheets) pendingSheetsRender = true;
+      return;
+    }
+    if (needGrid) render();
+    if (needSheets) renderSheetsBar();
+  }
+
+  function flushPendingRemoteRenders() {
+    if (pendingSheetsRender) {
+      pendingSheetsRender = false;
+      renderSheetsBar();
+    }
+    if (pendingGridRender) {
+      pendingGridRender = false;
+    }
+  }
+
+  function applyRemoteMutation(msg) {
+    const op = msg.op;
+
+    if (op === 'ADD_SHEET' && msg.sheet) {
+      const sid = String(msg.sheet.id);
+      if (sheets.some(s => s.id === sid)) return;
+      sheets.push({
+        id: sid,
+        name: msg.sheet.name || 'Sheet',
+        state: hydrateSheetFromRemote(msg.sheet, null)
+      });
+      nextSheetId = Math.max(nextSheetId, sheets.length + 1);
+      scheduleOrRunRender(false, true);
+      return;
+    }
+
+    if (op === 'RENAME_SHEET') {
+      const target = sheets.find(s => s.id === String(msg.sheetId));
+      if (target && msg.name) {
+        target.name = msg.name;
+        scheduleOrRunRender(false, true);
+      }
+      return;
+    }
+
+    if (op === 'DELETE_SHEET') {
+      if (sheets.length <= 1) return;
+      const sid = String(msg.sheetId);
+      const idx = sheets.findIndex(s => s.id === sid);
+      if (idx === -1) return;
+      sheets.splice(idx, 1);
+      if (activeSheetId === sid) {
+        const next = sheets[Math.max(0, idx - 1)];
+        activeSheetId = next.id;
+        loadSheetState(next.state);
+        render();
+        renderSheetsBar();
+      } else {
+        scheduleOrRunRender(false, true);
+      }
+      return;
+    }
+
+    // Sheet-scoped operations
+    const sid = String(msg.sheetId || '');
+    const isCurrent = sid === activeSheetId;
+    const targetSheet = sheets.find(s => s.id === sid);
+    if (!targetSheet) return;
+
+    const st = isCurrent ? {
+      nodes, COLUMNS, COL_KEYS, columnSchemas, columnFilters
+    } : targetSheet.state;
+
+    if (op === 'SET_CELL') {
+      const nid = String(msg.nodeId);
+      const n = st.nodes.find(item => String(item.id) === nid);
+      if (n && msg.col) {
+        n[msg.col] = msg.value ?? '';
+        if (isCurrent) scheduleOrRunRender(true, false);
+      }
+    } else if (op === 'INSERT_NODE' && msg.node) {
+      const incoming = normalizeIncomingNode(msg.node, null);
+      if (st.nodes.some(item => String(item.id) === incoming.id)) return;
+      const afterId = msg.afterNodeId ? String(msg.afterNodeId) : null;
+      if (!afterId) {
+        st.nodes.push(incoming);
+      } else {
+        const idx = st.nodes.findIndex(item => String(item.id) === afterId);
+        if (idx >= 0) st.nodes.splice(idx + 1, 0, incoming);
+        else st.nodes.push(incoming);
+      }
+      if (isCurrent) {
+        invalidateTreeIndex();
+        scheduleOrRunRender(true, false);
+      }
+    } else if (op === 'SET_PARENT') {
+      const nid = String(msg.nodeId);
+      const n = st.nodes.find(item => String(item.id) === nid);
+      if (n) {
+        n.parentId = (msg.parentId === null || msg.parentId === undefined || msg.parentId === '')
+                ? null
+                : String(msg.parentId);
+        if (n.parentId !== null) {
+          const parent = st.nodes.find(item => String(item.id) === n.parentId);
+          if (parent) parent.expanded = true;
+        }
+        if (isCurrent) {
+          invalidateTreeIndex();
+          scheduleOrRunRender(true, false);
+        }
+      }
+    } else if (op === 'SWAP_NODES') {
+      const idA = String(msg.nodeIdA);
+      const idB = String(msg.nodeIdB);
+      const idxA = st.nodes.findIndex(item => String(item.id) === idA);
+      const idxB = st.nodes.findIndex(item => String(item.id) === idB);
+      if (idxA >= 0 && idxB >= 0) {
+        const tmp = st.nodes[idxA];
+        st.nodes[idxA] = st.nodes[idxB];
+        st.nodes[idxB] = tmp;
+        if (isCurrent) {
+          invalidateTreeIndex();
+          scheduleOrRunRender(true, false);
+        }
+      }
+    } else if (op === 'DELETE_NODES' && Array.isArray(msg.nodeIds)) {
+      const delSet = new Set(msg.nodeIds.map(String));
+      const filteredNodes = st.nodes.filter(item => !delSet.has(String(item.id)));
+      if (isCurrent) {
+        nodes = filteredNodes;
+        invalidateTreeIndex();
+        if (delSet.has(String(activeNodeId))) {
+          activeNodeId = nodes.length > 0 ? nodes[0].id : null;
+        }
+        scheduleOrRunRender(true, false);
+      } else {
+        targetSheet.state.nodes = filteredNodes;
+      }
+    } else if (op === 'SYNC_COLUMNS' && Array.isArray(msg.columns)) {
+      const newCols = msg.columns.map(c => ({ ...c }));
+      const newKeys = newCols.map(c => c.key);
+      for (const k of newKeys) {
+        if (!(k in st.columnFilters)) st.columnFilters[k] = null;
+        for (const n of st.nodes) {
+          if (!(k in n)) n[k] = '';
+        }
+      }
+      if (msg.columnSchemas) {
+        for (const k of Object.keys(msg.columnSchemas)) {
+          st.columnSchemas[k] = {
+            ...msg.columnSchemas[k],
+            enumOptions: [...(msg.columnSchemas[k].enumOptions || [])]
+          };
+        }
+      }
+      if (isCurrent) {
+        COLUMNS = newCols;
+        COL_KEYS = newKeys;
+        if (! getVisibleColKeys().includes(activeCol)) activeCol = 'name';
+        scheduleOrRunRender(true, false);
+      } else {
+        targetSheet.state.COLUMNS = newCols;
+        targetSheet.state.COL_KEYS = newKeys;
+      }
+    } else if (op === 'SET_SCHEMA' && msg.colKey && msg.schema) {
+      st.columnSchemas[msg.colKey] = {
+        ...msg.schema,
+        enumOptions: [...(msg.schema.enumOptions || [])]
+      };
+      if (isCurrent) scheduleOrRunRender(true, false);
+    }
+  }
+
+  function updateCollabBadge(online) {
+    const badge = document.getElementById('collabBadge');
+    if (!badge || !window.location.host) return;
+    badge.style.display = 'inline-flex';
+    if (online) {
+      badge.className = 'brand-badge badge-live';
+      badge.textContent = `LIVE · ${currentDocId} · ${peerCount} ONLINE`;
+    } else {
+      badge.className = 'brand-badge badge-offline';
+      badge.textContent = `RECONNECTING · ${currentDocId}`;
+    }
+  }
+
+  function sendOp(payload) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    }
+  }
+
+  function sendCursor() {
+    if (ws && ws.readyState === WebSocket.OPEN && activeNodeId !== null) {
+      ws.send(JSON.stringify({
+        op: 'CURSOR',
+        user: myUserName,
+        sheetId: activeSheetId,
+        nodeId: String(activeNodeId),
+        col: activeCol
+      }));
+    }
+  }
+
+  function connectWebSocket() {
+    if (!window.location.host) return; // Standalone file:// mode stays 100% local
+    const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = `${proto}${window.location.host}/ws/doc/${encodeURIComponent(currentDocId)}`;
+
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (_) {
+      return;
+    }
+
+    ws.addEventListener('open', () => {
+      updateCollabBadge(true);
+      sendCursor();
+    });
+
+    ws.addEventListener('message', (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+
+      if (msg.op === 'INIT') {
+        if (msg.state && Array.isArray(msg.state.sheets) && msg.state.sheets.length > 0) {
+          applyFullRemoteDoc(msg.state);
+        } else {
+          sendOp({ op: 'INIT_SEED', state: serializeSharedDoc() });
+        }
+        sendCursor();
+      } else if (msg.op === 'SYNC_FULL' && msg.state) {
+        applyFullRemoteDoc(msg.state);
+      } else if (msg.op === 'CURSOR' && msg.clientId) {
+        remotePeers.set(msg.clientId, msg);
+        updatePeerHighlights();
+      } else if (msg.op === 'PEER_LEFT' && msg.clientId) {
+        remotePeers.delete(msg.clientId);
+        updatePeerHighlights();
+      } else if (msg.op === 'PEERS') {
+        peerCount = msg.count || 1;
+        updateCollabBadge(true);
+      } else {
+        applyRemoteMutation(msg);
+      }
+    });
+
+    ws.addEventListener('close', () => {
+      remotePeers.clear();
+      updatePeerHighlights();
+      updateCollabBadge(false);
+      setTimeout(connectWebSocket, 1800);
+    });
+  }
+
+  // =========================================================================
+  // 7. EVENT WIRING & BOOTSTRAP
+  // =========================================================================
+  document.getElementById('btnColumns').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openColumnsPopover(e.currentTarget);
+  });
+  document.getElementById('btnAddColConfirm').addEventListener('click', addNewColumn);
+  document.getElementById('newColNameInput').addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addNewColumn();
+    } else if (e.key === 'Escape') {
+      document.getElementById('columnsPopover').classList.remove('open');
+    }
+  });
+  document.getElementById('btnShowAllCols').addEventListener('click', () => {
+    for (const c of COLUMNS) c.hidden = false;
+    sendOp({ op: 'SYNC_COLUMNS', sheetId: activeSheetId, columns: COLUMNS, columnSchemas });
+    renderColumnsList();
+    render();
+    showToast('All columns visible');
+  });
+
+  document.getElementById('btnAddRoot').addEventListener('click', addRootRow);
+  document.getElementById('btnAddRowFooter').addEventListener('click', addRootRow);
+  document.getElementById('btnResetFilters').addEventListener('click', resetAllFilters);
+  document.getElementById('btnExportCsv').addEventListener('click', exportFlatCsv);
+  document.getElementById('btnAddSheet').addEventListener('click', addSheet);
+
+  // Popover controls
+  document.getElementById('popoverSearch').addEventListener('input', renderPopoverList);
+  document.getElementById('popoverSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && openFilterCol === 'name') {
+      e.preventDefault();
+      applyPopoverFilter();
+    }
+  });
+  document.getElementById('popoverLevelPills').addEventListener('click', (e) => {
+    const pill = e.target.closest('.level-pill');
+    if (!pill || openFilterCol !== 'name') return;
+    draftLevelFilter = pill.dataset.level;
+    document.querySelectorAll('#popoverLevelPills .level-pill').forEach(p => {
+      p.classList.toggle('active', p === pill);
+    });
+    renderPopoverList();
+  });
+  document.getElementById('popoverSelectAll').addEventListener('click', () => {
+    if (!openFilterCol) return;
+    const entries = getColumnValueCounts(openFilterCol, openFilterCol === 'name' ? draftLevelFilter : 'all');
+    for (const [t] of entries) draftSelected.add(t);
+    renderPopoverList();
+  });
+  document.getElementById('popoverClearAll').addEventListener('click', () => {
+    if (!openFilterCol) return;
+    const entries = getColumnValueCounts(openFilterCol, openFilterCol === 'name' ? draftLevelFilter : 'all');
+    for (const [t] of entries) draftSelected.delete(t);
+    renderPopoverList();
+  });
+  document.getElementById('popoverCancel').addEventListener('click', closeFilterPopover);
+  document.getElementById('popoverApply').addEventListener('click', applyPopoverFilter);
+
+  // Sort controls inside popover
+  document.getElementById('btnSortAsc').addEventListener('click', () => applySort('asc'));
+  document.getElementById('btnSortDesc').addEventListener('click', () => applySort('desc'));
+  document.getElementById('btnSortCustom').addEventListener('click', () => {
+    if (openFilterCol) openCustomSortModal(openFilterCol);
+  });
+  document.getElementById('popoverClearSort').addEventListener('click', clearSort);
+
+  // Column type & bounds controls inside popover
+  document.getElementById('btnToggleTypeConfig').addEventListener('click', () => {
+    const body = document.getElementById('typeConfigBody');
+    const isOpen = body.classList.toggle('open');
+    document.getElementById('btnToggleTypeConfig').setAttribute('aria-expanded', String(isOpen));
+    document.getElementById('typeConfigChevron').textContent = isOpen ? '▾' : '▸';
+  });
+  document.getElementById('cfgTypeSelect').addEventListener('change', (e) => {
+    syncTypeBoundsVisibility(e.target.value);
+  });
+  document.getElementById('btnApplyTypeConfig').addEventListener('click', applyTypeConfig);
+
+  // Custom sort modal controls
+  document.getElementById('btnCloseCustomSort').addEventListener('click', closeCustomSortModal);
+  document.getElementById('btnCancelCustomSort').addEventListener('click', closeCustomSortModal);
+  document.getElementById('btnClearCustomSort').addEventListener('click', () => {
+    sortState = null;
+    closeCustomSortModal();
+    render();
+    showToast('Sort cleared');
+  });
+  document.getElementById('btnApplyCustomSort').addEventListener('click', () => {
+    if (!customSortCol) return;
+    const colMeta = COLUMNS.find(c => c.key === customSortCol);
+    sortState = { col: customSortCol, dir: 'custom', customOrder: [...customSortDraft] };
+    closeCustomSortModal();
+    render();
+    showToast(`Custom sorted ${colMeta ? colMeta.label : customSortCol}`);
+  });
+
+  // Close popovers when clicking outside
+  document.addEventListener('mousedown', (e) => {
+    const popover = document.getElementById('filterPopover');
+    if (popover.classList.contains('open') && !popover.contains(e.target) && !e.target.closest('.filter-btn')) {
+      closeFilterPopover();
+    }
+    const colsPop = document.getElementById('columnsPopover');
+    if (colsPop.classList.contains('open') && !colsPop.contains(e.target) && !e.target.closest('#btnColumns')) {
+      colsPop.classList.remove('open');
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openFilterCol !== null) {
+      closeFilterPopover();
+      return;
+    }
+    const targetTag = e.target && e.target.tagName ? e.target.tagName : '';
+    const activeTag = document.activeElement && document.activeElement.tagName ? document.activeElement.tagName : '';
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(targetTag) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeTag)) return;
+    if (editingCell) return;
+
+    const currentVisIdx = visibleRowsCache.findIndex(r => r.node.id === activeNodeId);
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeNodeId !== null) insertSibling(activeNodeId);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      if (activeNodeId !== null) {
+        if (e.shiftKey) outdentNode(activeNodeId);
+        else indentNode(activeNodeId);
+      }
+    } else if (e.key === 'F2') {
+      e.preventDefault();
+      if (activeNodeId !== null) startEditing(activeNodeId, activeCol);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (e.altKey) {
+        moveSubtree(activeNodeId, -1);
+      } else if (currentVisIdx > 0) {
+        activeNodeId = visibleRowsCache[currentVisIdx - 1].node.id;
+        updateSelectionHighlight();
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (e.altKey) {
+        moveSubtree(activeNodeId, 1);
+      } else if (currentVisIdx >= 0 && currentVisIdx < visibleRowsCache.length - 1) {
+        activeNodeId = visibleRowsCache[currentVisIdx + 1].node.id;
+        updateSelectionHighlight();
+      }
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const visKeys = getVisibleColKeys();
+      const colIdx = visKeys.indexOf(activeCol);
+      if (colIdx > 0) {
+        activeCol = visKeys[colIdx - 1];
+        updateSelectionHighlight();
+      }
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const visKeys = getVisibleColKeys();
+      const colIdx = visKeys.indexOf(activeCol);
+      if (colIdx < 0 || colIdx >= visKeys.length - 1) return;
+      activeCol = visKeys[colIdx + 1];
+      updateSelectionHighlight();
+    } else if ((e.metaKey || e.ctrlKey) && e.key === 'Backspace') {
+      e.preventDefault();
+      if (activeNodeId !== null) deleteNode(activeNodeId);
+    }
+  });
+
+  // Initial render & optional live socket connection
+  render();
+  renderSheetsBar();
+  connectWebSocket();
+</script>
+</body>
+</html>
