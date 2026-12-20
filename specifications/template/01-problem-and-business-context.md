@@ -23,7 +23,7 @@ Summarize the relevant layers as they exist *today* before this specification is
 - **HTTP / Routing (`DocController.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
 - **WebSocket / Presence (`WebSocketConfig.java`, `DocWebSocketHandler.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
 - **Service / Engine (`DocService.java`, `DocRoomEngine.java`, `SheetSchemaValidator.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
-- **MCP Surface (`TreeGridMcpTools.java`, `TreeGridMcpResources.java`, `TreeGridMcpPrompts.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
+- **MCP Surface (`YggdrasilMcpTools.java`, `YggdrasilMcpResources.java`, `YggdrasilMcpPrompts.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
 - **Persistence (`SqliteDocStore.java`):** {{CURRENT_RELEVANT_DETAIL_OR_NA}}
 - **Frontend (`src/main/resources/static/index.html`):** {{CURRENT_RELEVANT_DETAIL_WITH_LINE_OR_SECTION_REFS}}
 
@@ -75,4 +75,4 @@ flowchart LR
 | **{{CATEGORY_1_EG_PERFORMANCE}}** | {{HOW_MEASURED}} | {{QUANTIFIED_TARGET}} |
 | **{{CATEGORY_2_EG_CONSISTENCY}}** | {{HOW_MEASURED}} | {{QUANTIFIED_TARGET}} |
 | **{{CATEGORY_3_EG_SAFETY}}** | {{HOW_MEASURED}} | {{QUANTIFIED_TARGET}} |
-| **Backward Compatibility** | Breaking changes to existing `/ws/doc/{docId}`, MCP contracts, or legacy `treegrid.sqlite` snapshots | `0` *(or state explicit exceptions)* |
+| **Backward Compatibility** | Breaking changes to existing `/ws/doc/{docId}`, MCP contracts, or legacy `yggdrasil.sqlite` snapshots | `0` *(or state explicit exceptions)* |

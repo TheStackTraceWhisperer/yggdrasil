@@ -1,20 +1,21 @@
 # 01 — Problem & Business Context (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). No application code changes should be made until grooming decisions (`D1`–`D14`) are signed off.
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). No application code changes should be made until grooming decisions (`D1`–`D16`) are signed off.
 
 ---
 
 ## 1. Problem Statement
 
-Tree-Grid already stores hierarchical multi-sheet operational trackers (rollout schedules, service inventories, environment checklists, launch plans) and exposes them to both human collaborators over WebSocket and AI agents over MCP (`SPEC-MCP-001`). However, its column type system (`v0.1.0`) is limited to five basic types:
+Yggdrasil already stores hierarchical multi-sheet operational trackers (rollout schedules, service inventories, environment checklists, launch plans) and exposes them to both human collaborators over WebSocket and AI agents over MCP (`SPEC-MCP-001`). However, its column type system (`v0.1.0`) is limited to five basic types:
 
 1. **Temporal and scheduling workflows lack proper types.** There is no `dateTime`, `dateRange`, or `dateTimeRange` type. Teams tracking deployment windows, incident intervals, maintenance freezes, or milestone spans must enter unstructured strings like `"Dec 19 2pm–4pm CST"` or split start/end into disconnected columns—breaking validation, chronological sorting, and range overlap filtering.
 2. **Multi-label classification is missing.** `enum` allows only a single value per cell. Real trackers need multi-select tags (`enumSet`) such as affected services, compliance controls, regions, or blocker categories—with pill rendering and per-option filtering.
 3. **High-value domain fields rely on `freeform` text.** URLs, completion percentages, effort durations, monetary amounts, and owner emails have no specialized input controls, validation, safe link rendering, or numeric formatting/sorting.
 4. **Client and server validation already drift on existing types.** Browser JS validation (`index.html:2059-2117`) and Java MCP validation (`SheetSchemaValidator.java`) are hand-mirrored separately, producing four concrete parity quirks today (documented in Section 2.3).
-5. **Cross-cutting schema metadata does not exist.** Columns cannot be marked `required`, given a `defaultValue`, annotated with a `description` (for human tooltips and AI agent guidance), styled with schema-driven `optionColors` (pill styling is hardcoded to `status` and `env`), or visually masked for human screen-sharing hygiene.
+5. **Cross-cutting schema metadata does not exist.** Columns cannot be marked `required`, given a `defaultValue`, annotated with a `description` (for human tooltips and AI agent guidance), styled with schema-driven `optionColors` / `badgeStyle` (lozenge styling is hardcoded to `status` and `env`, so new documents and custom `enum` columns cannot opt in), or visually masked for human screen-sharing hygiene.
+6. **Text-only cells cause visual scan fatigue.** Dense architecture and inventory sheets rely solely on repeated text labels (e.g., `"Kafka"`, `"Database"`, `"API"`, `"Queue"` in a `Type` column). Without optional self-contained icons or fontmoji inside cells and lozenges, scanning rows takes more cognitive effort than necessary.
 
-**Goal:** Document the exact current baseline, fix existing parity gaps, establish a clean extensible type-registry model, and propose Tier-1 (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`) plus Tier-2 domain column types that preserve Tree-Grid's zero-build-step frontend, SQLite simplicity, and `SPEC-MCP-001` interoperability.
+**Goal:** Document the exact current baseline, fix existing parity gaps, establish a clean extensible type-registry model, and propose Tier-1 (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`) plus Tier-2 domain column types that preserve Yggdrasil's zero-build-step frontend, SQLite simplicity, and `SPEC-MCP-001` interoperability.
 
 ---
 
@@ -97,10 +98,10 @@ flowchart LR
 
 | ID | Persona | Primary Interface | Needs From Expanded Data Types |
 | :--- | :--- | :--- | :--- |
-| **P1** | **Human Collaborator** | Browser SPA (`/doc/{docId}`) | Fast inline/popover editors for timestamps, date/time ranges, and multi-select tags; clear visual cues (pills, links, progress bars); forgiving non-blocking validation; intuitive range/tag filtering. |
+| **P1** | **Human Collaborator** | Browser SPA (`/doc/{docId}`) | Fast inline/popover editors for timestamps, date/time ranges, and multi-select tags; clear visual cues (schema-driven lozenges, icons/fontmoji, links, progress bars); forgiving non-blocking validation; intuitive range/tag filtering. |
 | **P2** | **AI Assistant / Planning Agent** | MCP (`/mcp`) | Unambiguous canonical formats, schema `description` hints explaining column intent, predictable `strictValidation` errors with actionable suggestions, and structured `search_nodes` filtering (e.g., overlapping windows, matching tags). |
 | **P3** | **Operations / Release Manager** | Browser + MCP | Tracks maintenance windows (`dateTimeRange`), sprint/freeze spans (`dateRange`), affected services/regions (`enumSet`), rollout timestamps (`dateTime`), runbook links (`url`), and progress (`percentage`). |
-| **P4** | **App Operator / Maintainer** | Config, SQLite, Tests | Backward-compatible additive schemas (existing `treegrid.sqlite` docs keep working untouched), zero npm/CDN dependencies in `index.html`, bounded WS frame sizes (`2 MB`), and automated parity tests. |
+| **P4** | **App Operator / Maintainer** | Config, SQLite, Tests | Backward-compatible additive schemas (existing `yggdrasil.sqlite` docs keep working untouched), zero npm/CDN dependencies in `index.html`, bounded WS frame sizes (`2 MB`), and automated parity tests. |
 
 ---
 
@@ -113,6 +114,7 @@ flowchart LR
 5. **Portfolio & Vendor Tracking (`url`, `percentage`, `currency`, `email`):** Leadership tracks percent complete (with proposed numeric `"100%"` or combined progress bar + numeric rendering, open in `D13`), budget impact formatted in USD/EUR with numeric sorting, ticket/runbook links safely rendered as clickable anchors, and escalation emails.
 6. **Data Quality & Required Fields (`required`, `defaultValue`, `description`):** Teams mark critical columns like `Owner` or `Target Window` as `required` so missing values surface non-blocking warnings in the UI and can be audited via `search_nodes(onlyInvalid=true)`.
 7. **Screen-Sharing Hygiene (Proposed Human View-Masking, `D14`):** Presenters visually mask sensitive-looking columns (e.g., emails, amounts, reference IDs) in the browser UI during meetings or screen-shares without altering stored data, WebSocket payloads, or MCP API behavior (`NG-CDT-11`, `NG-CDT-12`).
+8. **Visual Taxonomy & Low-Fatigue Scanning (`enum` / `enumSet` Lozenges & Cell Icons/Fontmoji, `D15`, `D16`):** Architects and operators create custom `enum` columns (e.g., `Type`, `Tier`, `Risk`, `Environment`) on any new document with configurable lozenge styling (`pill`, `badge-mono`, `plain`) and semantic colors—plus optional vector icons or fontmoji inside cells (e.g., a Kafka icon for `"Kafka"`, Database icon for `"Database"`, API icon for `"API"`), displayed either as `icon-label` or compact `icon-only` with hover tooltip to reduce text fatigue.
 
 ---
 
@@ -120,7 +122,7 @@ flowchart LR
 
 | Category | Criterion | Draft Target |
 | :--- | :--- | :--- |
-| **Backward Compatibility** | Existing `v0.1.0` documents in `treegrid.sqlite` load, validate, and export with zero manual migration | `100%` compatibility |
+| **Backward Compatibility** | Existing `v0.1.0` documents in `yggdrasil.sqlite` load, validate, and export with zero manual migration | `100%` compatibility |
 | **Client/Server Parity** | Shared conformance test suite (valid, invalid, boundary, blank cases) passing identically in Java and JS | `0` parity mismatches across all enabled types |
 | **Tier-1 Coverage** | Full edit, display, validate, sort, filter, CSV, and MCP support for `dateTime`, `dateRange`, `dateTimeRange`, and `enumSet` | All 4 types complete end-to-end |
 | **Zero-Build Frontend** | New external npm/CDN dependencies added to `src/main/resources/static/index.html` | `0` |

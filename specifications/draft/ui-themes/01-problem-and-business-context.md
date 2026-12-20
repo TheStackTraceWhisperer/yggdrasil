@@ -6,7 +6,7 @@
 
 ## 1. Problem Statement
 
-Tree-Grid is designed to be used all day for live planning, roadmaps, inventories, and collaborative review alongside AI agents. Today, in its current state (`v0.1.0`), its styling is locked to one dark appearance:
+Yggdrasil is designed to be used all day for live planning, roadmaps, inventories, and collaborative review alongside AI agents. Today, in its current state (`v0.1.0`), its styling is locked to one dark appearance:
 
 1. **Dark-only hardcoded palette leaks throughout CSS.** In `src/main/resources/static/index.html`, the `1,378`-line `<style>` block defines `24` custom properties in `:root` (lines `11–36`), yet also scatters **`27` distinct hardcoded hex literals** (e.g., `#60a5fa`, `#34d399`, `#fbbf24`, `#fb7185`, `#475569`, `#0284c7`, `#ffffff`) and **`33` distinct hardcoded `rgba()` literals** (e.g., `rgba(30, 41, 59, 0.65)`, `rgba(15, 23, 42, 0.92)`, `rgba(0, 0, 0, 0.65)`). Even flipping `:root` colors today leaves unreadable text, muddy hovers, inverted modals, and broken badges.
 2. **No native `color-scheme` declaration.** Without `color-scheme: light | dark`, native `<input type="date">` calendars, `<select>` dropdowns, scrollbars, and checkboxes clash visually whenever a non-dark theme is rendered.
@@ -22,7 +22,7 @@ Tree-Grid is designed to be used all day for live planning, roadmaps, inventorie
 - **HTTP / Routing (`DocController.java`):** Serves `/index.html` for `/doc/{docId}`; unchanged by this spec.
 - **WebSocket / Presence (`WebSocketConfig.java`, `DocWebSocketHandler.java`):** Unaffected — themes are strictly browser-local UI state.
 - **Service / Engine (`DocService.java`, `DocRoomEngine.java`, `SheetSchemaValidator.java`):** Unaffected — zero server storage or revision impact.
-- **MCP Surface (`TreeGridMcpTools.java`, `TreeGridMcpResources.java`, `TreeGridMcpPrompts.java`):** Unaffected — no MCP theme tools.
+- **MCP Surface (`YggdrasilMcpTools.java`, `YggdrasilMcpResources.java`, `YggdrasilMcpPrompts.java`):** Unaffected — no MCP theme tools.
 - **Persistence (`SqliteDocStore.java`):** Unaffected — no SQLite schema changes.
 - **Frontend (`src/main/resources/static/index.html`):**
   - Lines `11–36`: `:root` defines raw/surface variables (`--bg`, `--surface`, `--surface-hover`, `--surface-active`, `--border`, `--border-subtle`, `--text`, `--text-muted`, `--text-dim`, `--accent*`, `--emerald*`, `--amber*`, `--rose*`, `--sky*`, `--font-sans`, `--font-mono`, `--radius`, `--radius-sm`).
@@ -63,7 +63,7 @@ flowchart LR
 
 ## 4. Core Business Use Cases
 
-1. **Instant Light/Dark/System Adaptation:** A user opens Tree-Grid on a laptop moving from a sunny office to late evening; `System` mode automatically transitions the entire UI smoothly with OS `prefers-color-scheme`.
+1. **Instant Light/Dark/System Adaptation:** A user opens Yggdrasil on a laptop moving from a sunny office to late evening; `System` mode automatically transitions the entire UI smoothly with OS `prefers-color-scheme`.
 2. **Projector & Stakeholder Demo Clarity:** During a live MCP collaboration demo, the presenter switches to a crisp Light or High-Contrast style theme so status badges, tree lines, and AI cursors read effortlessly over video call compression.
 3. **Personalized Workspace Style:** Each teammate keeps their own preferred style theme (e.g., `Clean Light`, `Slate Dark`, `Warm Paper`, `Midnight`) without altering anyone else's screen or polluting SQLite revision history.
 4. **Future-Proof Design System:** Implementing `SPEC-UI-VIS-001` and `SPEC-TVM-001` plugs directly into shared semantic theme tokens rather than adding another wave of hardcoded colors.

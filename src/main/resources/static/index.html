@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tree-Grid Cell Editor</title>
+  <title>Yggdrasil</title>
   <style>
     /* =========================================================================
        RESET & DESIGN TOKENS (100% Self-Contained, Zero CDN Dependencies)
@@ -205,6 +205,7 @@
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
+      text-decoration: none;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
@@ -1396,7 +1397,7 @@
       </div>
       <div>
         <h1 class="brand-title">
-          Tree-Grid Cell Editor
+          Yggdrasil
           <span class="brand-badge">SELF-CONTAINED</span>
           <span id="collabBadge" class="brand-badge badge-live" style="display:none;"></span>
         </h1>
@@ -1405,6 +1406,7 @@
     </div>
 
     <div class="toolbar-actions">
+      <a href="/" class="btn" title="View all documents">← Documents</a>
       <button id="btnResetFilters" class="btn btn-amber" disabled>
         Reset Filters
       </button>
@@ -1445,7 +1447,7 @@
   <div id="chipsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
 </div>
 
-<!-- Tree-Grid Table -->
+<!-- Yggdrasil Table -->
 <main class="grid-wrapper" id="gridWrapper">
   <table class="tree-table">
     <thead id="gridHead"></thead>
@@ -3294,7 +3296,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'tree-grid-export.csv';
+    a.download = 'yggdrasil-export.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

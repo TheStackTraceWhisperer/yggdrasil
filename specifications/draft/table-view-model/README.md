@@ -1,4 +1,4 @@
-# Tree-Grid Collaborative App — Table View Model Enhancements Specification
+# Yggdrasil — Table View Model Enhancements Specification
 
 | Field | Value |
 | :--- | :--- |
@@ -6,7 +6,7 @@
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
 | **Date** | `2026-12-19` |
-| **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
+| **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
 | **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Draft — Grooming) |
 
 > [!WARNING]
@@ -16,7 +16,7 @@
 
 ## Executive Summary
 
-Tree-Grid currently supports adding columns, toggling local column visibility (`column.hidden`), and deleting/updating columns via MCP (`SPEC-MCP-001`), but its browser grid view model remains rigid:
+Yggdrasil currently supports adding columns, toggling local column visibility (`column.hidden`), and deleting/updating columns via MCP (`SPEC-MCP-001`), but its browser grid view model remains rigid:
 
 1. **No UI to delete custom columns** — users must use MCP to remove a column added in the browser.
 2. **No column reordering** — neither header drag-and-drop, popover controls, nor an MCP `reorder_columns` tool exists.

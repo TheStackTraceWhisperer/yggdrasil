@@ -6,7 +6,7 @@
 
 ## 1. Problem Statement
 
-With [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) delivered, both humans and AI agents can edit the same Tree-Grid document in real time. However, watching those updates live in `src/main/resources/static/index.html` reveals four UX gaps:
+With [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) delivered, both humans and AI agents can edit the same Yggdrasil document in real time. However, watching those updates live in `src/main/resources/static/index.html` reveals four UX gaps:
 
 1. **Abrupt full-DOM redraws kill spatial continuity.** `render()` clears and rebuilds the entire `<tbody>` on every local or remote change. Rows snap instantaneously into new positions during inserts, deletes, expand/collapse, `SWAP_NODES`, and `SET_PARENT`, making it hard for users to track *what* moved or changed.
 2. **MCP agents are invisible as collaborators.** `DocService` persists and broadcasts MCP ops (`SET_CELL`, `INSERT_NODE`, etc.), but emits **zero** `CURSOR` presence frames. Users watching an AI edit see cells pop in without knowing *where* the agent is working next or *which* client/tool triggered a change.

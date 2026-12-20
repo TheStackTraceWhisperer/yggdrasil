@@ -1,4 +1,4 @@
-# Tree-Grid Collaborative App — {{SPEC_TITLE}}
+# Yggdrasil — {{SPEC_TITLE}}
 
 | Field | Value |
 | :--- | :--- |
@@ -6,7 +6,7 @@
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
 | **Date** | `{{YYYY-MM-DD}}` |
-| **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
+| **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
 | **Related Specs** | {{RELATED_SPECS_LINKS_OR_NONE}} |
 
 > [!WARNING]

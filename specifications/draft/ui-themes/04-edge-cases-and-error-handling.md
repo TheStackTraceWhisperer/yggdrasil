@@ -8,7 +8,7 @@
 
 Because themes are strictly browser-local (no server/protocol errors exist), all failure modes degrade silently and safely without crashing the app or blocking collaboration:
 
-- **Invalid/Unknown Stored Theme ID:** Any unrecognized value in `localStorage['treegrid.ui.theme']` falls back to the default theme (`D3`) without throwing.
+- **Invalid/Unknown Stored Theme ID:** Any unrecognized value in `localStorage['yggdrasil.ui.theme']` falls back to the default theme (`D3`) without throwing.
 - **Storage Access Denied (`SecurityError` / QuotaExceeded):** Wrap all `localStorage` reads/writes in `try/catch`; switching still works for the current tab session in memory.
 - **Custom Token Validation *(if `D4`/`D5` adopted)*:** Only allowlisted `--*` keys and validated color/radius/shadow/font strings are applied; invalid entries are rejected with a clear inline error message (or toast) and never injected via raw `<style>` text.
 
@@ -23,7 +23,7 @@ Because themes are strictly browser-local (no server/protocol errors exist), all
 | **EC-THEME-01** | **Flash of Wrong Theme (`FOUC`) on reload or `/doc/{docId}`** | No theme script exists in `<head>`; dark CSS paints immediately. | Place a tiny synchronous inline `<script>` inside `<head>` *before* `<body>` that reads `localStorage` + `matchMedia('(prefers-color-scheme: dark)')` and sets `document.documentElement.dataset.theme`. | Zero visible wrong-theme flicker on initial paint. |
 | **EC-THEME-02** | **`localStorage` disabled (private/sandboxed browser or strict iframe)** | Direct `localStorage.getItem(...)` throws `SecurityError`, halting script init. | Guard every read/write with `try/catch`. Fall back to `matchMedia` or default theme (`D3`) and keep in-memory switching working. | App loads cleanly; switching works for current session. |
 | **EC-THEME-03** | **Unknown or deprecated theme ID saved in `localStorage`** | N/A today. | Validate stored ID against registered `THEME_IDS` set (plus `"system"`). Fall back to default (`D3`) and optionally overwrite stale value. | Valid built-in theme renders; zero broken unstyled UI. |
-| **EC-THEME-07** | **Multi-tab theme switching on same origin** | N/A today. | Listen to `window.addEventListener('storage', ...)` for `treegrid.ui.theme` (and optional custom key) and re-apply `data-theme` live without re-rendering grid DOM. | All open tabs stay visually synchronized. |
+| **EC-THEME-07** | **Multi-tab theme switching on same origin** | N/A today. | Listen to `window.addEventListener('storage', ...)` for `yggdrasil.ui.theme` (and optional custom key) and re-apply `data-theme` live without re-rendering grid DOM. | All open tabs stay visually synchronized. |
 | **EC-THEME-08** | **OS `prefers-color-scheme` changes mid-session** | No `matchMedia` listener exists. | Register `change` listener on `window.matchMedia('(prefers-color-scheme: dark)')`. Re-resolve *only* when user preference is `"system"`; ignore when an explicit preset is chosen. | Smooth automatic switch only in `System` mode. |
 | **EC-THEME-14** | **Standalone `file://` mode offline opening** | `index.html` supports opening directly from disk without a server. | Use zero external assets/CDNs and ensure `localStorage` failures on `file://` (some browsers block or isolate it) degrade cleanly. | Full theming works offline in `file://` mode. |
 

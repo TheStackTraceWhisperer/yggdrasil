@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yggdrasil — Documents</title>
+  <style>
+    /* =========================================================================
+       RESET & DESIGN TOKENS (100% Self-Contained, Zero CDN Dependencies)
+       ========================================================================= */
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263349;
+      --surface-active: #1d3557;
+      --border: #334155;
+      --border-subtle: #243044;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 8px;
+      --radius-sm: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 5px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--sky-soft);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      letter-spacing: 0.04em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 1px 0 0 0;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #475569;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    /* Main Content */
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 380px;
+      min-width: 220px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 7px 34px 7px 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 3px;
+      padding: 0 5px;
+      line-height: 16px;
+      pointer-events: none;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Error Banner */
+    .error-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      font-size: 12px;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+
+    /* Table Card */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .docs-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .docs-table th {
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.55);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .docs-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    .docs-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .docs-table tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    .doc-link {
+      color: #93c5fd;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .doc-link:hover {
+      color: #bfdbfe;
+      text-decoration: underline;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .pill-sheets {
+      background: var(--emerald-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .pill-rev {
+      font-family: var(--font-mono);
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .updated-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .updated-rel {
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .updated-abs {
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .col-actions {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+
+    .empty-state h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0;
+      max-width: 400px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pagination-bar {
+      display: none;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .pagination-bar.visible {
+      display: flex;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .field-input {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field-input.mono {
+      font-family: var(--font-mono);
+    }
+
+    .field-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--accent);
+    }
+
+    .form-error {
+      display: none;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      font-size: 12px;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.35);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h10M14 12v6m0-6h6m-6 6h6"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">
+          Yggdrasil Documents
+          <span id="docCountBadge" class="brand-badge">0 DOCS</span>
+        </h1>
+        <p class="brand-sub">Browse, filter, and create collaborative Yggdrasil documents.</p>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button id="btnRefresh" class="btn" type="button" title="Reload document list">
+        Refresh
+      </button>
+      <button id="btnNewDoc" class="btn btn-primary" type="button">
+        <span>+</span> New Document
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/>
+        <path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="filterInput" class="search-input" type="search" placeholder="Filter documents by ID..." autocomplete="off" aria-label="Filter documents by ID" />
+      <span class="search-kbd" aria-hidden="true">/</span>
+    </div>
+    <div id="statusText" class="status-text">Loading documents...</div>
+  </div>
+
+  <div id="errorBanner" class="error-banner" role="alert">
+    <span id="errorBannerText">Failed to load documents.</span>
+    <button id="btnRetry" class="btn btn-sm" type="button">Retry</button>
+  </div>
+
+  <div class="table-card">
+    <table class="docs-table" aria-label="Documents">
+      <thead>
+        <tr>
+          <th>Document ID</th>
+          <th>Sheets</th>
+          <th>Revision</th>
+          <th>Last Updated</th>
+          <th class="col-actions">Open</th>
+        </tr>
+      </thead>
+      <tbody id="docsBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <h2 id="emptyTitle">No documents yet</h2>
+      <p id="emptyDesc">Create your first Yggdrasil document to get started.</p>
+      <button id="btnEmptyCreate" class="btn btn-primary" type="button">
+        <span>+</span> New Document
+      </button>
+    </div>
+  </div>
+
+  <div id="paginationBar" class="pagination-bar">
+    <button id="btnLoadMore" class="btn" type="button">Load More</button>
+  </div>
+</main>
+
+<!-- Create Document Modal -->
+<div id="createModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+  <form id="createForm" class="modal" novalidate>
+    <div class="modal-header">
+      <h2 id="createModalTitle" class="modal-title">New Document</h2>
+      <button id="btnCloseModal" class="btn btn-sm btn-ghost" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="inputDocId">Document ID</label>
+        <input id="inputDocId" class="field-input mono" type="text" maxlength="128" placeholder="project-roadmap" required autocomplete="off" />
+        <span class="field-hint">Letters, numbers, ., _, - (must start with letter/number)</span>
+      </div>
+      <div class="field">
+        <label for="inputSheetName">Initial Sheet Name</label>
+        <input id="inputSheetName" class="field-input" type="text" maxlength="100" placeholder="Sheet 1" autocomplete="off" />
+      </div>
+      <label class="checkbox-row" for="inputDefaultCols">
+        <input id="inputDefaultCols" type="checkbox" checked />
+        <span>Include default columns</span>
+      </label>
+      <div id="createError" class="form-error" role="alert"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btnCancelModal" class="btn" type="button">Cancel</button>
+      <button id="btnSubmitCreate" class="btn btn-primary" type="submit">Create Document</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (() => {
+    const PAGE_SIZE = 200;
+    const state = {
+      documents: [],
+      total: 0,
+      hasMore: false,
+      loading: false
+    };
+
+    const docsBody = document.getElementById('docsBody');
+    const emptyState = document.getElementById('emptyState');
+    const emptyTitle = document.getElementById('emptyTitle');
+    const emptyDesc = document.getElementById('emptyDesc');
+    const btnEmptyCreate = document.getElementById('btnEmptyCreate');
+    const docCountBadge = document.getElementById('docCountBadge');
+    const statusText = document.getElementById('statusText');
+    const filterInput = document.getElementById('filterInput');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorBannerText = document.getElementById('errorBannerText');
+    const paginationBar = document.getElementById('paginationBar');
+    const btnLoadMore = document.getElementById('btnLoadMore');
+    const btnRefresh = document.getElementById('btnRefresh');
+    const btnRetry = document.getElementById('btnRetry');
+    const btnNewDoc = document.getElementById('btnNewDoc');
+
+    const modalBackdrop = document.getElementById('createModalBackdrop');
+    const createForm = document.getElementById('createForm');
+    const inputDocId = document.getElementById('inputDocId');
+    const inputSheetName = document.getElementById('inputSheetName');
+    const inputDefaultCols = document.getElementById('inputDefaultCols');
+    const createError = document.getElementById('createError');
+    const btnSubmitCreate = document.getElementById('btnSubmitCreate');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnCancelModal = document.getElementById('btnCancelModal');
+
+    function formatRelativeTime(epochMs) {
+      if (!Number.isFinite(epochMs)) {
+        return 'unknown';
+      }
+      const diffSec = Math.max(0, Math.floor((Date.now() - epochMs) / 1000));
+      if (diffSec < 45) return 'just now';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffDay < 30) return `${diffDay}d ago`;
+      const diffMo = Math.floor(diffDay / 30);
+      if (diffMo < 12) return `${diffMo}mo ago`;
+      return `${Math.floor(diffDay / 365)}y ago`;
+    }
+
+    function formatTimestamp(epochMs) {
+      if (!Number.isFinite(epochMs)) {
+        return '';
+      }
+      return new Date(epochMs).toLocaleString();
+    }
+
+    function docHref(docId) {
+      return `/doc/${encodeURIComponent(docId)}`;
+    }
+
+    function showError(message) {
+      errorBannerText.textContent = message;
+      errorBanner.classList.add('visible');
+    }
+
+    function hideError() {
+      errorBanner.classList.remove('visible');
+    }
+
+    function render() {
+      const query = filterInput.value.trim().toLowerCase();
+      const filtered = query
+        ? state.documents.filter((d) => String(d.docId || '').toLowerCase().includes(query))
+        : state.documents;
+
+      const label = state.total === 1 ? '1 DOC' : `${state.total} DOCS`;
+      docCountBadge.textContent = label;
+
+      docsBody.textContent = '';
+
+      if (filtered.length === 0) {
+        emptyState.style.display = 'flex';
+        if (query) {
+          emptyTitle.textContent = 'No matching documents';
+          emptyDesc.textContent = `No loaded document ID matches "${filterInput.value.trim()}".`;
+          btnEmptyCreate.style.display = 'none';
+        } else {
+          emptyTitle.textContent = 'No documents yet';
+          emptyDesc.textContent = 'Create your first Yggdrasil document to get started.';
+          btnEmptyCreate.style.display = 'inline-flex';
+        }
+      } else {
+        emptyState.style.display = 'none';
+        for (const doc of filtered) {
+          const tr = document.createElement('tr');
+          const url = docHref(doc.docId);
+
+          const tdId = document.createElement('td');
+          const idLink = document.createElement('a');
+          idLink.className = 'doc-link';
+          idLink.href = url;
+          idLink.textContent = doc.docId;
+          tdId.appendChild(idLink);
+
+          const tdSheets = document.createElement('td');
+          const sheetPill = document.createElement('span');
+          sheetPill.className = 'pill pill-sheets';
+          const sheetCount = Number(doc.sheetCount) || 0;
+          sheetPill.textContent = sheetCount === 1 ? '1 sheet' : `${sheetCount} sheets`;
+          tdSheets.appendChild(sheetPill);
+
+          const tdRev = document.createElement('td');
+          const revPill = document.createElement('span');
+          revPill.className = 'pill pill-rev';
+          revPill.textContent = `rev ${doc.revision ?? 0}`;
+          tdRev.appendChild(revPill);
+
+          const tdUpdated = document.createElement('td');
+          const updatedWrap = document.createElement('div');
+          updatedWrap.className = 'updated-cell';
+          const relSpan = document.createElement('span');
+          relSpan.className = 'updated-rel';
+          relSpan.textContent = formatRelativeTime(doc.updatedAt);
+          const absSpan = document.createElement('span');
+          absSpan.className = 'updated-abs';
+          absSpan.textContent = formatTimestamp(doc.updatedAt);
+          updatedWrap.appendChild(relSpan);
+          updatedWrap.appendChild(absSpan);
+          tdUpdated.appendChild(updatedWrap);
+
+          const tdAction = document.createElement('td');
+          tdAction.className = 'col-actions';
+          const openLink = document.createElement('a');
+          openLink.className = 'btn btn-sm';
+          openLink.href = url;
+          openLink.textContent = 'Open →';
+          tdAction.appendChild(openLink);
+
+          tr.appendChild(tdId);
+          tr.appendChild(tdSheets);
+          tr.appendChild(tdRev);
+          tr.appendChild(tdUpdated);
+          tr.appendChild(tdAction);
+          docsBody.appendChild(tr);
+        }
+      }
+
+      if (query) {
+        statusText.textContent = `Showing ${filtered.length} of ${state.documents.length} loaded (${state.total} total)`;
+      } else {
+        statusText.textContent = state.total === state.documents.length
+          ? `${state.total} document${state.total === 1 ? '' : 's'}`
+          : `Showing ${state.documents.length} of ${state.total} documents`;
+      }
+
+      paginationBar.classList.toggle('visible', state.hasMore);
+      btnLoadMore.disabled = state.loading;
+      btnLoadMore.textContent = state.loading ? 'Loading...' : 'Load More';
+    }
+
+    async function loadDocuments(append) {
+      if (state.loading) return;
+      state.loading = true;
+      btnRefresh.disabled = true;
+      btnLoadMore.disabled = true;
+      hideError();
+
+      const offset = append ? state.documents.length : 0;
+      if (!append) {
+        statusText.textContent = 'Loading documents...';
+      }
+
+      try {
+        const resp = await fetch(`/api/documents?limit=${PAGE_SIZE}&offset=${offset}`, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!resp.ok) {
+          let errMsg = `Failed to load documents (HTTP ${resp.status}).`;
+          try {
+            const payload = await resp.json();
+            if (payload && payload.message) errMsg = payload.message;
+          } catch (_) { /* keep default message */ }
+          throw new Error(errMsg);
+        }
+        const data = await resp.json();
+        const items = Array.isArray(data.documents) ? data.documents : [];
+        state.documents = append ? state.documents.concat(items) : items;
+        state.total = Number.isFinite(data.total) ? data.total : state.documents.length;
+        state.hasMore = Boolean(data.hasMore);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : 'Failed to load documents.');
+        statusText.textContent = 'Error loading documents';
+      } finally {
+        state.loading = false;
+        btnRefresh.disabled = false;
+        render();
+      }
+    }
+
+    function openModal() {
+      createError.classList.remove('visible');
+      createError.textContent = '';
+      inputDocId.value = '';
+      inputSheetName.value = '';
+      inputDefaultCols.checked = true;
+      btnSubmitCreate.disabled = false;
+      btnSubmitCreate.textContent = 'Create Document';
+      modalBackdrop.classList.add('open');
+      setTimeout(() => inputDocId.focus(), 0);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+    }
+
+    async function handleCreateSubmit(event) {
+      event.preventDefault();
+      createError.classList.remove('visible');
+      createError.textContent = '';
+
+      const docId = inputDocId.value.trim();
+      const initialSheetName = inputSheetName.value.trim();
+      if (!docId) {
+        createError.textContent = 'Document ID is required.';
+        createError.classList.add('visible');
+        inputDocId.focus();
+        return;
+      }
+
+      btnSubmitCreate.disabled = true;
+      btnSubmitCreate.textContent = 'Creating...';
+
+      try {
+        const resp = await fetch('/api/documents', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            docId,
+            initialSheetName: initialSheetName || null,
+            includeDefaultColumns: inputDefaultCols.checked
+          })
+        });
+        const payload = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const msg = payload && payload.message
+            ? payload.message
+            : `Failed to create document (HTTP ${resp.status}).`;
+          createError.textContent = msg;
+          createError.classList.add('visible');
+          btnSubmitCreate.disabled = false;
+          btnSubmitCreate.textContent = 'Create Document';
+          return;
+        }
+        window.location.href = (payload && payload.url) ? payload.url : docHref(docId);
+      } catch (err) {
+        createError.textContent = err instanceof Error ? err.message : 'Network error creating document.';
+        createError.classList.add('visible');
+        btnSubmitCreate.disabled = false;
+        btnSubmitCreate.textContent = 'Create Document';
+      }
+    }
+
+    filterInput.addEventListener('input', render);
+    btnRefresh.addEventListener('click', () => loadDocuments(false));
+    btnRetry.addEventListener('click', () => loadDocuments(false));
+    btnLoadMore.addEventListener('click', () => loadDocuments(true));
+    btnNewDoc.addEventListener('click', openModal);
+    btnEmptyCreate.addEventListener('click', openModal);
+    btnCloseModal.addEventListener('click', closeModal);
+    btnCancelModal.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    createForm.addEventListener('submit', handleCreateSubmit);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) {
+        closeModal();
+        return;
+      }
+      if (e.key === '/' && !modalBackdrop.classList.contains('open')) {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          filterInput.focus();
+        }
+      }
+    });
+
+    loadDocuments(false);
+  })();
+</script>
+</body>
+</html>

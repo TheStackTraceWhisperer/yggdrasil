@@ -1,4 +1,4 @@
-# Tree-Grid Collaborative App — MCP Integration Specification
+# Yggdrasil — MCP Integration Specification
 
 | Field | Value |
 | :--- | :--- |
@@ -6,16 +6,16 @@
 | **Version** | `1.0.0` |
 | **Status** | Delivered (`2026-12-19`) |
 | **Date** | `2026-12-19` |
-| **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`) |
+| **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`) |
 | **Transport (v1)** | Embedded MCP **Streamable HTTP** at `http://<host>:9090/mcp` |
 
 ---
 
 ## Executive Summary
 
-This specification defines what is required to expose the **Tree-Grid Collaborative Application** through the **Model Context Protocol (MCP)** so AI assistants and automated workflows can discover, read, query, create, and mutate hierarchical multi-sheet documents safely—while staying **fully synchronized in real time** with human collaborators connected over WebSocket (`/ws/doc/{docId}`).
+This specification defines what is required to expose the **Yggdrasillication** through the **Model Context Protocol (MCP)** so AI assistants and automated workflows can discover, read, query, create, and mutate hierarchical multi-sheet documents safely—while staying **fully synchronized in real time** with human collaborators connected over WebSocket (`/ws/doc/{docId}`).
 
-**Core Architectural Decision:** Embed the MCP server directly inside the existing Spring Boot Servlet WebMVC process on port `9090` (endpoint `/mcp`), backed by a newly extracted shared `DocService` that centralizes room locking, in-memory state caching, optimistic revision tracking, SQLite WAL persistence, and live WebSocket broadcasting. Clients that only support `stdio` connect via an HTTP-to-stdio bridge (e.g., `mcp-remote`) rather than opening `../../../treegrid.sqlite` directly.
+**Core Architectural Decision:** Embed the MCP server directly inside the existing Spring Boot Servlet WebMVC process on port `9090` (endpoint `/mcp`), backed by a newly extracted shared `DocService` that centralizes room locking, in-memory state caching, optimistic revision tracking, SQLite WAL persistence, and live WebSocket broadcasting. Clients that only support `stdio` connect via an HTTP-to-stdio bridge (e.g., `mcp-remote`) rather than opening `../../../yggdrasil.sqlite` directly.
 
 Delivered across Phases 1–3 on `2026-12-19`; these documents serve as the implemented engineering contract.
 
@@ -47,7 +47,7 @@ Delivered across Phases 1–3 on `2026-12-19`; these documents serve as the impl
 | **Room** | The active set of WebSocket sessions, cached `ObjectNode` state, and concurrency lock associated with a single `docId`. |
 | **Revision** | Proposed monotonic integer version per document (target addition; not present in POC `v0.1.0`) incremented on every persisted mutation to enable optimistic concurrency (`expectedRevision`). |
 | **MCP Tool** | A callable, schema-described action exposed over MCP (`tools/list`, `tools/call`) for reading, querying, or mutating documents. |
-| **MCP Resource** | A read-only URI-addressable context object (`resources/list`, `resources/read`), such as `treegrid://docs` or `treegrid://doc/{docId}`. |
+| **MCP Resource** | A read-only URI-addressable context object (`resources/list`, `resources/read`), such as `yggdrasil://docs` or `yggdrasil://doc/{docId}`. |
 | **Streamable HTTP** | The MCP HTTP transport specification exposing JSON-RPC (with optional SSE streaming) on a single HTTP endpoint (`/mcp`). |
 
 ---
@@ -62,7 +62,7 @@ Links each User Story in [02-user-stories-and-acceptance-criteria.md](02-user-st
 | `US-02` | Get document summary | `get_document_summary` | *(read-only)* | `EC-17`, `EC-20`, `EC-23` |
 | `US-03` | Read sheet with projection/depth | `get_sheet` | *(read-only)* | `EC-17`, `EC-21`, `EC-22` |
 | `US-04` | Search / filter nodes | `search_nodes` | *(read-only)* | `EC-17`, `EC-22` |
-| `US-05` | Read-only MCP resources | `treegrid://docs`, `treegrid://doc/{docId}`, `treegrid://doc/{docId}/sheet/{sheetId}` | *(read-only)* | `EC-17`, `EC-20`, `EC-21`, `EC-22` |
+| `US-05` | Read-only MCP resources | `yggdrasil://docs`, `yggdrasil://doc/{docId}`, `yggdrasil://doc/{docId}/sheet/{sheetId}` | *(read-only)* | `EC-17`, `EC-20`, `EC-21`, `EC-22` |
 | `US-06` | Create document server-side | `create_document` | *(new doc persisted; `SYNC_FULL` if WS peers exist)* | `EC-02`, `EC-19`, `EC-20`, `EC-23` |
 | `US-07` | Add / rename / delete sheets | `add_sheet`, `rename_sheet`, `delete_sheet` | `ADD_SHEET`, `RENAME_SHEET`, `DELETE_SHEET` | `EC-09`, `EC-17`, `EC-18`, `EC-19`, `EC-20` |
 | `US-08` | Set single cell | `set_cell` | `SET_CELL` | `EC-03`, `EC-04`, `EC-12`, `EC-14` |

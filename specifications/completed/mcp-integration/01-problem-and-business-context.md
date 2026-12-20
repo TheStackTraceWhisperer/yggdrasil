@@ -2,14 +2,14 @@
 
 ## 1. Problem Statement
 
-The Tree-Grid collaborative application stores structured, multi-sheet hierarchical data (roadmaps, service inventories, rollout trackers, environment checklists) with optional typed column schemas (`freeform`, `number`, `enum`, `date`, `boolean`). However, in its current POC state (`v0.1.0`):
+The Yggdrasil collaborative application stores structured, multi-sheet hierarchical data (roadmaps, service inventories, rollout trackers, environment checklists) with optional typed column schemas (`freeform`, `number`, `enum`, `date`, `boolean`). However, in its current POC state (`v0.1.0`):
 
 1. **No programmatic interface exists.** `DocController.java` exposes only two HTML routes (`/` and `/doc/{docId}`). Every read and write happens exclusively through the browser SPA talking over a custom JSON WebSocket protocol (`/ws/doc/{docId}`).
-2. **AI agents and automation cannot participate safely.** External LLMs, IDE coding agents, and workflow scripts cannot inspect documents, query subtrees, or update cells without either brittle browser automation or direct writes to `../../../treegrid.sqlite`.
+2. **AI agents and automation cannot participate safely.** External LLMs, IDE coding agents, and workflow scripts cannot inspect documents, query subtrees, or update cells without either brittle browser automation or direct writes to `../../../yggdrasil.sqlite`.
 3. **Direct SQLite access is unsafe and breaks live collaboration.** Bypassing the Spring Boot JVM collides with `spring.datasource.hikari.maximum-pool-size=1`, risks stale overwrites against `DocWebSocketHandler.roomStates` (in-memory cache), skips `DocRoomEngine` sanitization, and never broadcasts mutations to open browser sessions.
 4. **No document discovery or server-side creation exists.** Documents are lazily seeded only when the first browser sends `INIT_SEED`, and there is no API to list existing `docId`s.
 
-**Goal:** Expose Tree-Grid through an embedded **Model Context Protocol (MCP)** server so AI agents and automations can operate as first-class collaborators alongside humans—sharing the same domain engine, locking, SQLite persistence, and live WebSocket broadcast path.
+**Goal:** Expose Yggdrasil through an embedded **Model Context Protocol (MCP)** server so AI agents and automations can operate as first-class collaborators alongside humans—sharing the same domain engine, locking, SQLite persistence, and live WebSocket broadcast path.
 
 ---
 
@@ -20,7 +20,7 @@ The existing POC is a compact, single-JVM Spring Boot `3.4.1` (Java `21`) servic
 - **HTTP Layer (`DocController.java`):** Redirects `/` → `/doc/default` and forwards `/doc/{docId}` → `/index.html`.
 - **WebSocket Layer (`WebSocketConfig.java`, `DocWebSocketHandler.java`):** Serves `/ws/doc/{docId}` with `.setAllowedOrigins("*")`, `2 MB` max buffer, and `5 s` send timeout. Privately owns `rooms`, `roomStates`, and `roomLocks`.
 - **Mutation Engine (`DocRoomEngine.java`):** Stateless JSON transformer over `{ "sheets": [...] }` implementing `sanitizeFullState` and 10 discrete operations: `SET_CELL`, `INSERT_NODE`, `SET_PARENT`, `SWAP_NODES`, `DELETE_NODES`, `SYNC_COLUMNS`, `SET_SCHEMA`, `ADD_SHEET`, `RENAME_SHEET`, `DELETE_SHEET`. Strips local-only `expanded`.
-- **Persistence (`SqliteDocStore.java`):** SQLite WAL database (`../../../treegrid.sqlite`) with two tables: `documents(id, snapshot_json, updated_at)` and `doc_ops(seq, doc_id, payload_json, ts)`.
+- **Persistence (`SqliteDocStore.java`):** SQLite WAL database (`../../../yggdrasil.sqlite`) with two tables: `documents(id, snapshot_json, updated_at)` and `doc_ops(seq, doc_id, payload_json, ts)`.
 - **Frontend (`../../../src/main/resources/static/index.html`):** Single-file SPA with multi-sheet tabs, tree indent/outdent/reorder, hierarchy-aware filtering/sorting, non-blocking schema validation, and peer presence/cursor highlights.
 
 ### Architecture Comparison: Current POC vs. Target MCP Integration
@@ -30,7 +30,7 @@ flowchart LR
     subgraph Current["Current POC (v0.1.0)"]
         B1["Browser SPA\n(index.html)"] <-->|"WS /ws/doc/{docId}"| WSH1["DocWebSocketHandler\n(owns rooms, roomStates,\nroomLocks)"]
         WSH1 --> ENG1["DocRoomEngine\n(10 ops, no guards)"]
-        WSH1 --> DB1["SqliteDocStore\n(treegrid.sqlite WAL)"]
+        WSH1 --> DB1["SqliteDocStore\n(yggdrasil.sqlite WAL)"]
         A1["AI Agent / Script"] -.-x|"No safe path\n(risks stale cache & lock errors)"| DB1
     end
 ```
@@ -39,7 +39,7 @@ flowchart LR
 flowchart LR
     subgraph Target["Target Embedded MCP Architecture"]
         B2["Browser SPA\n(unchanged WS protocol)"] <-->|"WS /ws/doc/{docId}"| WSH2["DocWebSocketHandler\n(transport + broadcast)"]
-        MCPClient["AI Assistant /\nMCP Client"] <-->|"Streamable HTTP\n/mcp"| MCP["TreeGridMcpTools &\nTreeGridMcpResources"]
+        MCPClient["AI Assistant /\nMCP Client"] <-->|"Streamable HTTP\n/mcp"| MCP["YggdrasilMcpTools &\nYggdrasilMcpResources"]
         StdioClient["stdio-only\nMCP Client"] <-->|"stdio"| Bridge["HTTP Bridge\n(e.g., mcp-remote)"]
         Bridge <-->|"HTTP /mcp"| MCP
         WSH2 --> SVC["DocService\n(shared lock, revision,\ncache, guards, broadcast)"]
@@ -65,7 +65,7 @@ flowchart LR
 
 ## 4. Core Business Use Cases
 
-1. **AI-Assisted Work Breakdown & Structuring:** A user asks an AI agent to decompose a high-level initiative into hierarchical phases, environments, and leaf tasks directly inside a Tree-Grid document, watching the tree populate live in their browser.
+1. **AI-Assisted Work Breakdown & Structuring:** A user asks an AI agent to decompose a high-level initiative into hierarchical phases, environments, and leaf tasks directly inside a Yggdrasil document, watching the tree populate live in their browser.
 2. **Live Human–AI Co-Editing:** While a team discusses rollout blockers in a meeting with the sheet open, an agent updates `status`, `owner`, and `notes` cells on named items as action items are agreed.
 3. **Bulk Triage & Migration:** An ops agent runs an atomic batch update across matching nodes (e.g., marking all `Deprecated` `NON-PROD` items under a parent branch) with rollback safety if any step fails.
 4. **Schema-Aware Data Quality Audit:** An agent inspects a sheet's `columnSchemas` and flags cells that violate `enum`, `number`, `date`, or `boolean` constraints, then optionally fixes them after user confirmation.

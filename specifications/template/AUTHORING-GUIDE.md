@@ -65,7 +65,7 @@ Choose a short uppercase `AREA` token for each specification (e.g., `MCP`, `VIS`
 Every specification must meet these standards:
 
 1. **Ground every claim in the real codebase.** Reference exact file paths, class/function names, line numbers (when stable/helpful), existing WS ops, SQLite tables/columns, and properties (`application.properties`). Never invent assumed abstractions without clearly labeling them as proposed target additions.
-2. **State backward compatibility explicitly.** Document whether existing documents (`treegrid.sqlite`), `/ws/doc/{docId}` frames, MCP tool contracts, or local browser state (`node.expanded`, `column.hidden`) are affected.
+2. **State backward compatibility explicitly.** Document whether existing documents (`yggdrasil.sqlite`), `/ws/doc/{docId}` frames, MCP tool contracts, or local browser state (`node.expanded`, `column.hidden`) are affected.
 3. **Write testable acceptance criteria.** Every user story uses `As a / I want / so that` paired with concrete `Given / When / Then` bullets covering both happy path and failure/boundary behavior.
 4. **Separate non-goals from deferred phases.** If something is excluded from the spec altogether, put it in `03-explicit-non-goals.md` with a revisit trigger. If it is planned later inside this spec, put it in Phase 2/3 of `05`.
 5. **Keep Mermaid diagrams valid.** Only use supported types (`flowchart LR`, `flowchart TD`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, etc.). Always **quote labels containing parentheses, brackets, braces, or special characters** (e.g., `A["Label (Info)"]`), and avoid raw HTML tags inside labels.

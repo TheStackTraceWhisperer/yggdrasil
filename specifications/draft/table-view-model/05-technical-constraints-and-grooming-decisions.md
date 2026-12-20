@@ -34,7 +34,7 @@
 | **Frontend Column UI** | Popover has Add + Hide/Unhide only. | Add Delete (with confirm & `name` guard), Reorder (header drag + popover Up/Down), and `<th>` edge Resize handle + double-click auto-fit + `%`→`px` normalization. | `src/main/resources/static/index.html` |
 | **Frontend Row Sizing & Wrap** | Fixed `td { height: 36px; white-space: nowrap; }`; `<input>` editor. | Uniform density control, per-row vertical resize handle + auto-fit + resets, conditional wrapping, and `<textarea>` multi-line editor. | `src/main/resources/static/index.html` |
 | **Backend Engine / Ops** | `SYNC_COLUMNS` strips `hidden`; no `rowHeight` or `REORDER_COLUMNS`. | Width/height clamp helpers; optional `REORDER_COLUMNS` (or safe merge) and optional sparse `SET_ROW_HEIGHT` / `SET_SHEET_VIEW` ops depending on `D1`/`D2`/`D3`. | `DocRoomEngine.java`, `DocService.java` |
-| **MCP Tools** | Has `add_column`, `update_column`, `remove_column`, `set_column_schema`. | Optionally add `reorder_columns` (and row height/density tools if shared per `D2`/`D10`). | `TreeGridMcpTools.java` |
+| **MCP Tools** | Has `add_column`, `update_column`, `remove_column`, `set_column_schema`. | Optionally add `reorder_columns` (and row height/density tools if shared per `D2`/`D10`). | `YggdrasilMcpTools.java` |
 
 ---
 

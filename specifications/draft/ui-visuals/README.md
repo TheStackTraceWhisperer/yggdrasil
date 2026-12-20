@@ -1,4 +1,4 @@
-# Tree-Grid Collaborative App — UI Visuals, Animations & Presence Specification
+# Yggdrasil — UI Visuals, Animations & Presence Specification
 
 | Field | Value |
 | :--- | :--- |
@@ -6,7 +6,7 @@
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
 | **Date** | `2026-12-19` |
-| **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
+| **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
 | **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-TVM-001`](../table-view-model/README.md) (Draft — Grooming) |
 
 > [!WARNING]
@@ -16,9 +16,9 @@
 
 ## Executive Summary
 
-Today, the Tree-Grid SPA (`src/main/resources/static/index.html`) rebuilds the entire `<tbody>` via `tbody.innerHTML = ''` on every state change, renders only basic static sky-blue cursor highlights for human WebSocket peers, and provides **no visual presence** when an MCP AI agent reads or mutates cells over `/mcp`.
+Today, the Yggdrasil SPA (`src/main/resources/static/index.html`) rebuilds the entire `<tbody>` via `tbody.innerHTML = ''` on every state change, renders only basic static sky-blue cursor highlights for human WebSocket peers, and provides **no visual presence** when an MCP AI agent reads or mutates cells over `/mcp`.
 
-This draft specification explores bringing polished, purposeful motion and unified live presence to Tree-Grid:
+This draft specification explores bringing polished, purposeful motion and unified live presence to Yggdrasil:
 1. **Unified Human & MCP Cursor Presence** — distinct per-user colors/labels for human collaborators, plus a clearly differentiated, TTL-expiring **synthetic MCP cursor** showing which cell an AI agent is actively targeting (and optionally which tool/action it ran).
 2. **Sheet-Tab Presence Indicators** — subtle activity dots on non-active sheet tabs when humans or MCP agents are working there.
 3. **Purposeful Motion & Transitions** — smooth row insert/delete, branch expand/collapse, FLIP reorder/reparent motion, and actor-tinted remote cell edit flashes—powered by lightweight keyed DOM reconciliation in vanilla JS with zero frontend framework rewrite.

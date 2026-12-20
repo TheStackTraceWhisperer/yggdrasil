@@ -7,7 +7,7 @@
 ## 1. Technical Constraints
 
 - **Frontend:** Single-file vanilla HTML/CSS/JS (`src/main/resources/static/index.html`) — zero build step, zero npm/PostCSS, zero CDN fonts or external stylesheets.
-- **Zero Backend / Protocol Impact:** No changes to Java code, `/ws/doc/{docId}`, MCP tools/resources, or SQLite (`treegrid.sqlite`).
+- **Zero Backend / Protocol Impact:** No changes to Java code, `/ws/doc/{docId}`, MCP tools/resources, or SQLite (`yggdrasil.sqlite`).
 - **Offline & `file://` Compatible:** All themes must work when `index.html` is opened directly from disk or served behind an air-gapped LAN.
 - **Performance:** Switching themes mutates only `html[data-theme]` (pure CSS variable cascade) — never triggers `render()` or full DOM reconstruction.
 - **Cross-Spec Interoperability:**
@@ -23,7 +23,7 @@
 | **Theme Scope** | **Color-only palettes** (minimal CSS diff, identical feel across themes) | **Full style themes** (color + corner radius + shadow depth + border contrast + offline font pairing) | Open (`D2`) |
 | **Customization** | **Built-in curated presets only** (guaranteed WCAG contrast, tiny code) | **Built-in presets + custom accent picker / JSON import-export** (more flexibility, needs validator) | Open (`D4`, `D5`) |
 | **Default First-Load Theme** | **`System`** (respects OS `prefers-color-scheme` automatically) | **`Slate Dark`** (preserves exact existing POC default) | Open (`D3`) |
-| **Preference Scope** | **Global per browser origin** (one consistent theme across all `/doc/*` tabs) | **Per-document override** (`treegrid.ui.theme.<docId>`) | Open (`D6`) |
+| **Preference Scope** | **Global per browser origin** (one consistent theme across all `/doc/*` tabs) | **Per-document override** (`yggdrasil.ui.theme.<docId>`) | Open (`D6`) |
 | **Theme Switch Motion** | **Instant snap** (zero repaint jitter on large sheets) | **Brief scoped fade (`150 ms`)** when reduced-motion is off | Open (`D8`) |
 
 ---

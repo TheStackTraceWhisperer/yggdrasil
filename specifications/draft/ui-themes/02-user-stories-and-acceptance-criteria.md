@@ -8,7 +8,7 @@
 
 ### Root Attribute & Local Persistence
 - Active theme is applied on `<html>` via `data-theme="<resolvedThemeId>"` (e.g., `slate-dark`, `clean-light`, `high-contrast-dark`).
-- User selection (including `"system"`) is persisted strictly in `localStorage` (e.g., key `treegrid.ui.theme`), keeping theme choice completely decoupled from WebSocket, SQLite, and MCP.
+- User selection (including `"system"`) is persisted strictly in `localStorage` (e.g., key `yggdrasil.ui.theme`), keeping theme choice completely decoupled from WebSocket, SQLite, and MCP.
 - Each theme block declares `color-scheme: dark` or `color-scheme: light` so native form controls, scrollbars, and date pickers match automatically.
 
 ### Proposed Semantic Token Groups
@@ -98,7 +98,7 @@ html[data-theme="slate-dark"] {
   **Then** `<html data-theme="...">` updates immediately (`< 50 ms`), zero WebSocket ops are sent, `revision` is unchanged, and active focus/editing state is preserved.
 
 #### `US-THEME-02` — Automatic OS `prefers-color-scheme` Sync (`System` Mode)
-> **As a** user, **I want** a `System` mode that mirrors my OS light/dark preference live, **so that** Tree-Grid matches the rest of my desktop automatically.
+> **As a** user, **I want** a `System` mode that mirrors my OS light/dark preference live, **so that** Yggdrasil matches the rest of my desktop automatically.
 
 - **Given** my selected preference is `System`,
   **When** the OS switches from dark to light (or vice versa) while the tab is open,
@@ -163,7 +163,7 @@ html[data-theme="slate-dark"] {
   **Then** each theme may override `--radius`, `--radius-sm`, `--shadow-popover`, `--shadow-modal`, `--font-sans` (system/offline stacks only — zero CDN fonts), and gridline weight while preserving row height/column geometry compatibility with `SPEC-TVM-001`.
 
 #### `US-THEME-08` — Optional Custom Accent / Theme JSON Import-Export *(Pending `D4`, `D5`)*
-> **As a** power user, **I want** to optionally tweak the accent color or import/export a custom theme token JSON file, **so that** I can tailor Tree-Grid to my personal preference or team branding locally.
+> **As a** power user, **I want** to optionally tweak the accent color or import/export a custom theme token JSON file, **so that** I can tailor Yggdrasil to my personal preference or team branding locally.
 
 - **Given** grooming approves `D4` and/or `D5`,
   **Then** custom token overrides are strictly validated against an allowlist of CSS custom property names and safe color/length formats (preventing arbitrary CSS injection), stored in `localStorage`, and resettable to preset defaults in one click.
@@ -184,7 +184,7 @@ html[data-theme="slate-dark"] {
 
 | Storage Key | Allowed Values | Default | Fallback on Invalid/Blocked |
 | :--- | :--- | :--- | :--- |
-| `treegrid.ui.theme` | `"system"` \| built-in theme IDs (`D1`) | `TBD (D3)` | Fallback to default theme silently |
-| `treegrid.ui.theme.custom` *(optional `D4`/`D5`)* | Validated JSON map of allowlisted `--*` tokens | *(absent)* | Ignore corrupt entry, log warning to console |
+| `yggdrasil.ui.theme` | `"system"` \| built-in theme IDs (`D1`) | `TBD (D3)` | Fallback to default theme silently |
+| `yggdrasil.ui.theme.custom` *(optional `D4`/`D5`)* | Validated JSON map of allowlisted `--*` tokens | *(absent)* | Ignore corrupt entry, log warning to console |
 
 *(No MCP tools, WS ops, or SQLite schema changes are introduced by this specification.)*

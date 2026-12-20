@@ -1,4 +1,4 @@
-# Tree-Grid Collaborative App — UI Style Themes Specification
+# Yggdrasil — UI Style Themes Specification
 
 | Field | Value |
 | :--- | :--- |
@@ -6,7 +6,7 @@
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
 | **Date** | `2026-12-19` |
-| **Target Application** | `com.treegrid:tree-grid-collab` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
+| **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
 | **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Draft — Grooming), [`SPEC-TVM-001`](../table-view-model/README.md) (Draft — Grooming) |
 
 > [!WARNING]
@@ -16,9 +16,9 @@
 
 ## Executive Summary
 
-Tree-Grid's single-file SPA (`src/main/resources/static/index.html`) currently ships a single hardcoded dark slate theme (`#0f172a` / `#1e293b`). While `24` CSS custom properties exist in `:root`, the `1,378`-line `<style>` block also contains **`27` distinct hardcoded hex literals** and **`33` distinct hardcoded `rgba()` literals**, with no `color-scheme`, no light or high-contrast theme, no OS `prefers-color-scheme` support, and no user theme switcher.
+Yggdrasil's single-file SPA (`src/main/resources/static/index.html`) currently ships a single hardcoded dark slate theme (`#0f172a` / `#1e293b`). While `24` CSS custom properties exist in `:root`, the `1,378`-line `<style>` block also contains **`27` distinct hardcoded hex literals** and **`33` distinct hardcoded `rgba()` literals**, with no `color-scheme`, no light or high-contrast theme, no OS `prefers-color-scheme` support, and no user theme switcher.
 
-This draft specification defines a complete, zero-build-step **UI Style Themes** system covering the entire Tree-Grid interface:
+This draft specification defines a complete, zero-build-step **UI Style Themes** system covering the entire Yggdrasil interface:
 
 1. **Complete Semantic Token Refactor** — eliminate dark-only hardcoded colors across headers, toolbars, sheet tabs, sticky grid headers, tree guides, badges, popovers, modals, inline editors, validation states, toasts, and scrollbars.
 2. **Curated Style Themes + System Auto-Sync** — support instant switching between built-in themes (including light, dark, high-contrast, and optional personality themes per `D1`–`D2`) plus live OS `prefers-color-scheme` syncing.

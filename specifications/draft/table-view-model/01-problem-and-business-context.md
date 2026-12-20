@@ -6,7 +6,7 @@
 
 ## 1. Problem Statement
 
-Tree-Grid's data model supports flexible hierarchical sheets with dynamic columns and typed schemas, and [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) already exposes `add_column`, `update_column`, `remove_column`, and `set_column_schema`. However, the browser SPA's **table view model** (`src/main/resources/static/index.html`) lacks standard spreadsheet-grade layout controls:
+Yggdrasil's data model supports flexible hierarchical sheets with dynamic columns and typed schemas, and [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) already exposes `add_column`, `update_column`, `remove_column`, and `set_column_schema`. However, the browser SPA's **table view model** (`src/main/resources/static/index.html`) lacks standard spreadsheet-grade layout controls:
 
 1. **Asymmetric column deletion:** Custom columns can be added in the browser (`addNewColumn`) and deleted via MCP (`remove_column`), but there is **no UI action** in `index.html` to remove an unwanted column.
 2. **Fixed column order:** Columns always appear in creation order. Users cannot drag headers or use the Columns popover to move related fields (e.g., `Priority` next to `Status`), and MCP has no `reorder_columns` tool.
@@ -73,4 +73,4 @@ flowchart LR
 | **Resize Ergonomics** | Lag or accidental header-sort/edit triggers during column or row edge drags | Smooth `60 fps` local preview; commit once on pointer release |
 | **Layout Consistency** | Mixed `%` / `px` jumping or clipped sticky headers when adding/resizing columns | Predictable horizontal scroll & aligned headers (`D5`) |
 | **Row Sizing Clarity** | Predictable precedence between uniform sheet density and heterogeneous row overrides | Clearly surfaced in UI with one-click reset (`D7`) |
-| **Backward Compatibility** | Existing `treegrid.sqlite` documents render accurately with zero manual migration | `100%` |
+| **Backward Compatibility** | Existing `yggdrasil.sqlite` documents render accurately with zero manual migration | `100%` |

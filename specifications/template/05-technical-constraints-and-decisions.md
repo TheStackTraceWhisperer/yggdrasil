@@ -7,7 +7,7 @@
 ## 1. Technical Constraints
 
 - **Platform & Runtime:** Java `21`, Spring Boot `3.4.1`, Servlet WebMVC (no WebFlux), Maven (`pom.xml`).
-- **Database:** Embedded SQLite WAL (`treegrid.sqlite`, `hikari.maximum-pool-size=1`, `busy_timeout=5000`).
+- **Database:** Embedded SQLite WAL (`yggdrasil.sqlite`, `hikari.maximum-pool-size=1`, `busy_timeout=5000`).
 - **Frontend:** Single-file vanilla HTML/CSS/JS (`src/main/resources/static/index.html`) — zero build step.
 - **Limits:** WebSocket frame buffer `2 MB` (`MAX_WS_BUFFER_BYTES`), send timeout `5000 ms`, MCP resource cap `1 MB`.
 - **Backward Compatibility:** {{EXPLICIT_CONTRACT_WITH_EXISTING_WS_OPS_MCP_TOOLS_AND_LOCAL_UI_STATE}}

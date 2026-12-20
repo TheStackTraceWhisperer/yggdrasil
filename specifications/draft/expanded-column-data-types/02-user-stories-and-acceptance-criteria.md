@@ -1,6 +1,6 @@
 # 02 — User Stories & Acceptance Criteria (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D14` in [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md).
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D16` in [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md).
 
 ---
 
@@ -29,9 +29,9 @@
 - **Given** a `boolean` column containing `"true"`, `"yes"`, `"1"`, `"false"`, `"no"`, `"0"`, and `""`,
   **When** the user opens the column filter popover,
   **Then** values can optionally be grouped as canonical `True`, `False`, and `(Blanks)` (pending `D10`), and blank cells visually distinguish unset state (`—`) from explicit `false` (fixing `Q3`).
-- **Given** a custom `enum` column (not keyed `status` or `env`),
-  **When** `optionColors` are configured (or default palette applied),
-  **Then** pill badges render consistently across custom `enum` columns—not only hardcoded `status`/`env` (fixing `Q4`).
+- **Given** a custom `enum` column (not keyed `status` or `env`) on any existing or newly created document,
+  **When** `badgeStyle` and/or `optionColors` are configured (or default palette applied, pending `D15`),
+  **Then** lozenge/badge styling renders consistently across custom `enum` columns—not only hardcoded `status`/`env` (fixing `Q4`).
 
 #### `US-CDT-02` — Cross-Cutting Column Metadata (`required`, `defaultValue`, `description`, `optionColors`)
 > **As a** sheet owner or AI agent, **I want** optional cross-cutting properties on any column schema, **so that** teams can enforce completeness, pre-fill new rows, document column intent, and color-code enum values.
@@ -205,6 +205,23 @@
   **When** data is persisted in SQLite (`documents.snapshot_json`, `doc_ops`), broadcast over WebSocket (`/ws/doc/{docId}`), validated, sorted, or read/written through MCP tools/resources,
   **Then** the **unmasked canonical values** are preserved and returned unchanged (`NG-CDT-11`, `NG-CDT-12`).
 
+#### `US-CDT-14` — Schema-Driven Enum Lozenges & Cell Icons / Fontmoji *(Draft / Proposed — Not Accepted)*
+> **As a** visual collaborator, **I want** any `enum` or `enumSet` column (including on newly created documents) to support configurable lozenge/badge styling and optional cell icons or fontmoji (e.g., Kafka, Database, API), **so that** I can scan dense inventories at a glance without text fatigue.
+
+- **Given** any `enum` or `enumSet` column on a newly created document or custom sheet (regardless of column key),
+  **When** `badgeStyle` (`"pill"`, `"badge-mono"`, or `"plain"`, pending `D15`) and `optionColors` are configured (using semantic theme palette tokens per `D11`),
+  **Then** the browser renders matching lozenges/badges consistently across all cells—removing the hardcoded `colKey === 'status'` / `'env'` restriction.
+- **Given** an option has a configured icon or fontmoji in `optionIcons` (e.g., `{ "Kafka": "kafka", "Database": "database", "API": "api" }` using a curated self-contained vector icon slug or Unicode fontmoji, pending `D16`),
+  **When** a cell renders in the browser,
+  **Then** it obeys `iconDisplay`:
+  - `"icon-label"` — renders the icon/fontmoji alongside the option label inside the lozenge or cell;
+  - `"icon-only"` — renders the compact icon/fontmoji centered in the cell with `aria-label` and hover tooltip displaying the full canonical label;
+  - `"label-only"` — renders text only (default when no icons are configured).
+- **Given** an existing document has legacy `status` or `env` columns without explicit `badgeStyle`, `optionColors`, or `optionIcons`,
+  **Then** it continues rendering its current pill/mono-badge look without requiring any schema migration (`EC-CDT-25`).
+- **Given** cells are filtered, sorted, searched, exported to CSV, or accessed over MCP,
+  **Then** all operations use the **canonical option text** (e.g., `"Kafka"`, `"Database"`), never rendered SVG markup or HTML (`EC-CDT-26`).
+
 ---
 
 ## 3. Canonical Schema & Cell Value Reference *(Draft — Pending `D1`–`D4`, `D9`)*
@@ -213,13 +230,13 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `freeform` | `pattern?`, `maxLength?` *(Tier 2)* | `"Auth token refresh"` | `Auth token refresh` | `localeCompare` |
 | `number` | `minNum?`, `maxNum?`, `integerOnly?` | `"42.5"` | `42.5` | `double` / `BigDecimal` |
-| `enum` | `enumOptions[]`, `optionColors?` | `"Active"` | Pill: `Active` | `localeCompare` / custom |
+| `enum` | `enumOptions[]`, `badgeStyle?`, `optionColors?`, `optionIcons?`, `iconDisplay?` *(proposed — `D15`, `D16`)* | `"Active"` / `"Kafka"` | Lozenge: `Active` or `[kafka] Kafka` / `[kafka]` | `localeCompare` / custom |
 | `date` | `minDate?`, `maxDate?` | `"2026-12-19"` | `2026-12-19` | `LocalDate` |
 | `boolean` | *(none)* | `"true"` / `"false"` | `☑ true` | `boolean` (`false < true`) |
 | `dateTime` | `precision?`, `timezoneMode?`, `minDateTime?`, `maxDateTime?` | `"2026-12-19T14:30:00Z"` | `2026-12-19 14:30 UTC` | Epoch ms |
 | `dateRange` | `minDate?`, `maxDate?`, `allowOpenEnded?`, `minDays?`, `maxDays?` | `"2026-03-01/2026-03-14"` | `2026-03-01 → 2026-03-14 · 14d` | `(startDate, endDate)` |
 | `dateTimeRange` | `precision?`, `timezoneMode?`, `minDateTime?`, `maxDateTime?`, `allowOpenEnded?`, `minDurationMinutes?`, `maxDurationMinutes?` | `"2026-12-20T02:00Z/2026-12-20T04:30Z"` | `Dec 20 02:00 – 04:30 UTC · 2h 30m` | `(startInstant, endInstant)` |
-| `enumSet` | `enumOptions[]`, `minSelections?`, `maxSelections?`, `allowCustomValues?`, `optionColors?` | `"SOC2,PCI"` *(delimiter open in `D4`)* | Pills: `SOC2` `PCI` | Canonical sorted / count / `localeCompare` |
+| `enumSet` | `enumOptions[]`, `minSelections?`, `maxSelections?`, `allowCustomValues?`, `badgeStyle?`, `optionColors?`, `optionIcons?`, `iconDisplay?` *(proposed — `D15`, `D16`)* | `"SOC2,PCI"` *(delimiter open in `D4`)* | Pills: `SOC2` `PCI` | Canonical sorted / count / `localeCompare` |
 | `url` *(T2)* | `allowedDomains?` | `"https://example.com/runbook"` | Link: `example.com/runbook` | `localeCompare` |
 | `percentage` *(T2)* | `minNum?` (`"0"`), `maxNum?` (`"100"`), `integerOnly?`, `decimals?`, `displayMode?` (`"numeric"` \| `"bar-numeric"`, *proposed — `D13`*) | `"100"` / `"75"` | `100%` / `75%` *(`numeric`)* or Bar + `100%` / `75%` *(`bar-numeric`)* | `double` |
 | `duration` *(T2)* | `displayUnit?`, `minSeconds?`, `maxSeconds?` | `"PT2H30M"` | `2h 30m` | Elapsed seconds |
@@ -247,6 +264,14 @@
     "maxSelections": 4,
     "allowCustomValues": false,
     "defaultValue": ""
+  },
+  "componentType": {
+    "type": "enum",
+    "enumOptions": ["Kafka", "Database", "API", "Queue"],
+    "badgeStyle": "pill",
+    "iconDisplay": "icon-label",
+    "optionColors": { "Kafka": "amber", "Database": "sky", "API": "emerald", "Queue": "violet" },
+    "optionIcons": { "Kafka": "kafka", "Database": "database", "API": "api", "Queue": "queue" }
   },
   "targetDates": {
     "type": "dateRange",

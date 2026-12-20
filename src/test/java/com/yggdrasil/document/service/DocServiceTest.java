@@ -1,0 +1,270 @@
+package com.yggdrasil.document.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yggdrasil.document.engine.DocRoomEngine;
+import com.yggdrasil.document.hierarchy.TreeHierarchyAnalyzer;
+import com.yggdrasil.document.model.batch.BatchOpInput;
+import com.yggdrasil.document.mutation.batch.BatchMutationService;
+import com.yggdrasil.document.mutation.column.ColumnMutationOps;
+import com.yggdrasil.document.mutation.node.NodeMutationOps;
+import com.yggdrasil.document.mutation.sheet.SheetMutationOps;
+import com.yggdrasil.document.persistence.SqliteDocStore;
+import com.yggdrasil.document.query.DocQueryService;
+import com.yggdrasil.document.state.DocRoomCoordinator;
+import com.yggdrasil.document.template.DocTemplateFactory;
+import com.yggdrasil.document.validation.SheetSchemaValidator;
+import com.yggdrasil.document.ws.DocWsSyncService;
+import com.yggdrasil.error.code.ErrorCode;
+import com.yggdrasil.error.exception.CorruptDocumentException;
+import com.yggdrasil.error.exception.DocServiceException;
+import com.yggdrasil.websocket.broadcast.DocRoomBroadcaster;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class DocServiceTest {
+
+    @TempDir
+    Path tempDir;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private JdbcTemplate jdbc;
+    private SqliteDocStore store;
+    private SheetMutationOps sheetOps;
+    private NodeMutationOps nodeOps;
+    private ColumnMutationOps columnOps;
+    private BatchMutationService batchService;
+    private DocQueryService queryService;
+    private DocWsSyncService wsSyncService;
+    private RecordingBroadcaster broadcaster;
+
+    @BeforeEach
+    void setUp() {
+        String dbUrl = "jdbc:sqlite:" + tempDir.resolve("doc-service-test.sqlite").toAbsolutePath();
+        DriverManagerDataSource ds = new DriverManagerDataSource(dbUrl);
+        ds.setDriverClassName("org.sqlite.JDBC");
+        jdbc = new JdbcTemplate(ds);
+        TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+        store = new SqliteDocStore(jdbc, tx);
+        store.init();
+
+        DocRoomEngine engine = new DocRoomEngine();
+        TreeHierarchyAnalyzer hierarchy = new TreeHierarchyAnalyzer();
+        DocTemplateFactory templates = new DocTemplateFactory();
+        SheetSchemaValidator validator = new SheetSchemaValidator();
+        broadcaster = new RecordingBroadcaster();
+        StaticListableBeanFactory bf = new StaticListableBeanFactory();
+        bf.addBean("broadcaster", broadcaster);
+        DocRoomCoordinator coordinator = new DocRoomCoordinator(store, engine, mapper, bf.getBeanProvider(DocRoomBroadcaster.class));
+
+        sheetOps = new SheetMutationOps(coordinator, store, engine, templates, mapper);
+        nodeOps = new NodeMutationOps(coordinator, engine, hierarchy, validator, mapper);
+        columnOps = new ColumnMutationOps(coordinator, engine, templates, validator, mapper);
+        batchService = new BatchMutationService(coordinator, engine, sheetOps, nodeOps, columnOps, mapper);
+        queryService = new DocQueryService(coordinator, store, engine, hierarchy, mapper);
+        wsSyncService = new DocWsSyncService(coordinator, store, engine, mapper);
+    }
+
+    @Test
+    void createDocumentBatchAtomicityRollbackAndNoIntraBatchRefs() {
+        var created = sheetOps.createDocument("batch-doc", "Plan", true, false, "mcp:test");
+        String sheetId = (String) created.data().get("sheetId");
+        assertThat(created.revision()).isEqualTo(1L);
+
+        var n1 = nodeOps.insertNode("batch-doc", sheetId, "Root A", null, null, Map.of("status", "Active"), false, 1L, "mcp:test");
+        String nodeA = (String) n1.data().get("nodeId");
+        var n2 = nodeOps.insertNode("batch-doc", sheetId, "Root B", null, nodeA, Map.of("status", "Draft"), false, 2L, "mcp:test");
+        String nodeB = (String) n2.data().get("nodeId");
+
+        assertThatThrownBy(() -> nodeOps.setCell("batch-doc", sheetId, nodeA, "owner", "Alice", false, 1L, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.REVISION_CONFLICT);
+
+        broadcaster.sent.clear();
+        var batchOk = batchService.batchMutate(
+                "batch-doc",
+                List.of(
+                        new BatchOpInput("set_cell", Map.of("sheetId", sheetId, "nodeId", nodeA, "col", "owner", "value", "Alice")),
+                        new BatchOpInput("set_cell", Map.of("sheetId", sheetId, "nodeId", nodeB, "col", "status", "value", "BogusStatus"))
+                ),
+                false, 3L, "mcp:test"
+        );
+        assertThat(batchOk.revision()).isEqualTo(4L);
+        assertThat(batchOk.warnings()).hasSize(1);
+        assertThat(batchOk.warnings().getFirst().opIndex()).isEqualTo(1);
+        assertThat(broadcaster.sent).hasSize(2);
+
+        broadcaster.sent.clear();
+        assertThatThrownBy(() -> batchService.batchMutate(
+                "batch-doc",
+                List.of(
+                        new BatchOpInput("set_cell", Map.of("sheetId", sheetId, "nodeId", nodeA, "col", "owner", "value", "SHOULD_ROLLBACK")),
+                        new BatchOpInput("move_node", Map.of("sheetId", sheetId, "nodeId", "does-not-exist", "parentId", nodeA))
+                ),
+                false, 4L, "mcp:test"
+        ))
+                .isInstanceOf(DocServiceException.class)
+                .satisfies(e -> {
+                    DocServiceException ex = (DocServiceException) e;
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.BATCH_FAILED);
+                    assertThat(ex.getDetails().get("failedIndex")).isEqualTo(1);
+                });
+        assertThat(broadcaster.sent).isEmpty();
+        assertThat(queryService.getDocumentSummary("batch-doc").revision()).isEqualTo(4L);
+        assertThat(store.loadSnapshot("batch-doc").orElseThrow()).doesNotContain("SHOULD_ROLLBACK");
+
+        var addedSheet = sheetOps.addSheet("batch-doc", "TempSheet", null, 4L, "mcp:test");
+        String tempSheetId = (String) addedSheet.data().get("sheetId");
+        var colCheck = nodeOps.insertNode("batch-doc", tempSheetId, "Host", null, null, null, false, 5L, "mcp:test");
+        String hostNodeId = (String) colCheck.data().get("nodeId");
+
+        batchService.batchMutate(
+                "batch-doc",
+                List.of(
+                        new BatchOpInput("add_sheet", Map.of("name", "BrandNew")),
+                        new BatchOpInput("insert_node", Map.of("sheetId", tempSheetId, "name", "Child", "parentId", hostNodeId)),
+                        new BatchOpInput("set_cell", Map.of("sheetId", tempSheetId, "nodeId", hostNodeId, "col", "owner", "value", "Ok"))
+                ),
+                false, 6L, "mcp:test"
+        );
+
+        assertThatThrownBy(() -> batchService.batchMutate(
+                "batch-doc",
+                List.of(
+                        new BatchOpInput("add_column", Map.of("sheetId", tempSheetId, "label", "TempCol")),
+                        new BatchOpInput("set_cell", Map.of("sheetId", tempSheetId, "nodeId", hostNodeId, "col", "col_placeholder", "value", "x"))
+                ),
+                false, 7L, "mcp:test"
+        ))
+                .isInstanceOf(DocServiceException.class)
+                .satisfies(e -> {
+                    DocServiceException ex = (DocServiceException) e;
+                    assertThat(ex.getCode()).isEqualTo(ErrorCode.BATCH_FAILED);
+                    assertThat(ex.getDetails().get("failedIndex")).isEqualTo(1);
+                });
+    }
+
+    @Test
+    void deleteNodeCascadeAndOrphanPolicyAndColumnProtection() {
+        var created = sheetOps.createDocument("tree-doc", "Tree", true, false, "mcp:test");
+        String sheetId = (String) created.data().get("sheetId");
+        String root = (String) nodeOps.insertNode("tree-doc", sheetId, "Root", null, null, null, false, null, "mcp:test").data().get("nodeId");
+        String child = (String) nodeOps.insertNode("tree-doc", sheetId, "Child", root, null, null, false, null, "mcp:test").data().get("nodeId");
+        String grand = (String) nodeOps.insertNode("tree-doc", sheetId, "Grand", child, null, null, false, null, "mcp:test").data().get("nodeId");
+
+        assertThatThrownBy(() -> nodeOps.deleteNode("tree-doc", sheetId, child, false, null, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+
+        var rep = nodeOps.deleteNode("tree-doc", sheetId, child, false, "reparent", null, "mcp:test");
+        assertThat(rep.data().get("reparentedChildIds")).isEqualTo(List.of(grand));
+        assertThat(rep.data().get("deletedNodeIds")).isEqualTo(List.of(child));
+
+        var casc = nodeOps.deleteNode("tree-doc", sheetId, root, true, null, null, "mcp:test");
+        assertThat((List<?>) casc.data().get("deletedNodeIds")).hasSize(2);
+
+        assertThatThrownBy(() -> columnOps.removeColumn("tree-doc", sheetId, "name", false, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.PROTECTED_COLUMN);
+    }
+
+    @Test
+    void concurrentMcpAndWsMutationsSerializeSafelyWithNoLostUpdates() throws Exception {
+        var created = sheetOps.createDocument("conc-doc", "Conc", true, false, "mcp:test");
+        String sheetId = (String) created.data().get("sheetId");
+        int threads = 8;
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(threads);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            final int idx = i;
+            futures.add(pool.submit(() -> {
+                try {
+                    start.await();
+                    if (idx % 2 == 0) {
+                        nodeOps.insertNode("conc-doc", sheetId, "MCP-" + idx, null, null, null, false, null, "mcp:worker");
+                    } else {
+                        String payload = "{\"op\":\"INSERT_NODE\",\"sheetId\":\"" + sheetId + "\",\"node\":{\"id\":\"ws-" + idx + "\",\"parentId\":null,\"name\":\"WS-" + idx + "\"}}";
+                        JsonNode msg = mapper.readTree(payload);
+                        wsSyncService.handleWsOperation("conc-doc", "sess-" + idx, msg);
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                } finally {
+                    done.countDown();
+                }
+            }));
+        }
+        start.countDown();
+        assertThat(done.await(15, TimeUnit.SECONDS)).isTrue();
+        for (var future : futures) {
+            future.get(5, TimeUnit.SECONDS);
+        }
+        pool.shutdownNow();
+
+        var summary = queryService.getDocumentSummary("conc-doc");
+        assertThat(summary.revision()).isEqualTo(1L + threads);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sheets = (List<Map<String, Object>>) summary.data().get("sheets");
+        assertThat(sheets.getFirst().get("nodeCount")).isEqualTo(threads);
+    }
+
+    @Test
+    void payloadTooLargeRejectedAndCorruptDocumentSurfaced() {
+        var created = sheetOps.createDocument("big-doc", "Big", true, false, "mcp:test");
+        String sheetId = (String) created.data().get("sheetId");
+        String root = (String) nodeOps.insertNode("big-doc", sheetId, "Root", null, null, null, false, null, "mcp:test").data().get("nodeId");
+
+        String huge = "x".repeat(DocRoomCoordinator.MAX_WS_PAYLOAD_BYTES + 100);
+        assertThatThrownBy(() -> nodeOps.setCell("big-doc", sheetId, root, "notes", huge, false, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.PAYLOAD_TOO_LARGE);
+
+        jdbc.update("INSERT INTO documents (id, snapshot_json, updated_at, version) VALUES (?, ?, ?, ?)",
+                "corrupt-mcp", "{not-json", 1L, 1L);
+        assertThatThrownBy(() -> queryService.getDocumentSummary("corrupt-mcp"))
+                .isInstanceOf(CorruptDocumentException.class);
+    }
+
+    private static final class RecordingBroadcaster implements DocRoomBroadcaster {
+        final List<String> sent = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void broadcastToRoom(String docId, String excludeSessionId, String payloadJson) {
+            sent.add(payloadJson);
+        }
+
+        @Override
+        public void sendToSession(String docId, String sessionId, String payloadJson) {
+            sent.add(payloadJson);
+        }
+
+        @Override
+        public boolean hasConnectedPeers(String docId) {
+            return true;
+        }
+    }
+}

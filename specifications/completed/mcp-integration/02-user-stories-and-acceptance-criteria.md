@@ -93,11 +93,11 @@ All MCP **tools** return JSON content inside the standard MCP `CallToolResult` e
   **Then** nodes whose cell value is empty string or missing are matched cleanly.
 
 #### `US-05` — Attach Read-Only MCP Resources
-> **As an** MCP client user, **I want** read-only URI resources for documents and sheets, **so that** I can attach Tree-Grid context directly inside my AI client without invoking tools.
+> **As an** MCP client user, **I want** read-only URI resources for documents and sheets, **so that** I can attach Yggdrasil context directly inside my AI client without invoking tools.
 
 - **Given** an MCP client requests `resources/list`,
-  **Then** the server exposes `treegrid://docs` (static resource) and resource templates `treegrid://doc/{docId}` and `treegrid://doc/{docId}/sheet/{sheetId}` with `mimeType: "application/json"`.
-- **Given** an MCP client reads `treegrid://doc/default/sheet/sheet-1`,
+  **Then** the server exposes `yggdrasil://docs` (static resource) and resource templates `yggdrasil://doc/{docId}` and `yggdrasil://doc/{docId}/sheet/{sheetId}` with `mimeType: "application/json"`.
+- **Given** an MCP client reads `yggdrasil://doc/default/sheet/sheet-1`,
   **When** the document and sheet exist and serialized output is within the size cap (default `1 MB`),
   **Then** the full sanitized sheet JSON is returned with `revision` metadata.
 - **Given** a sheet exceeds the resource size cap,
@@ -290,9 +290,9 @@ All MCP **tools** return JSON content inside the standard MCP `CallToolResult` e
 
 | URI / Template | MIME Type | Contents | Size Policy |
 | :--- | :--- | :--- | :--- |
-| `treegrid://docs` | `application/json` | Array of `{ docId, updatedAt, revision, sheetCount }` | Paginated/capped at 200 docs |
-| `treegrid://doc/{docId}` | `application/json` | Full sanitized document JSON + `revision` (or summary hint if oversized) | Max `1 MB` payload |
-| `treegrid://doc/{docId}/sheet/{sheetId}` | `application/json` | Full sanitized sheet JSON + `revision` | Max `1 MB` payload |
+| `yggdrasil://docs` | `application/json` | Array of `{ docId, updatedAt, revision, sheetCount }` | Paginated/capped at 200 docs |
+| `yggdrasil://doc/{docId}` | `application/json` | Full sanitized document JSON + `revision` (or summary hint if oversized) | Max `1 MB` payload |
+| `yggdrasil://doc/{docId}/sheet/{sheetId}` | `application/json` | Full sanitized sheet JSON + `revision` | Max `1 MB` payload |
 
 ### 3.3 Optional Prompts Catalog (Phase 2+)
 
