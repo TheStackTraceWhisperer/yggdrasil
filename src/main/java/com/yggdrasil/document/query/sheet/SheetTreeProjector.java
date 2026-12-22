@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
+import com.yggdrasil.document.engine.op.RowHeightOpApplier;
 import com.yggdrasil.document.hierarchy.TreeHierarchyAnalyzer;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.query.sheet.support.SheetProjectionSupport;
@@ -224,6 +225,9 @@ public class SheetTreeProjector {
         data.put("format", format);
         data.put("columns", sheet.path("columns").deepCopy());
         data.put("columnSchemas", sheet.path("columnSchemas").deepCopy());
+        if (sheet.get(RowHeightOpApplier.FIELD_ROW_HEIGHTS) instanceof ObjectNode rh && !rh.isEmpty()) {
+            data.put(RowHeightOpApplier.FIELD_ROW_HEIGHTS, rh.deepCopy());
+        }
         data.put("totalNodes", totalNodes);
         return data;
     }

@@ -10,6 +10,7 @@ import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.mutation.batch.args.BatchArgReader;
 import com.yggdrasil.document.mutation.column.ColumnMutationOps;
 import com.yggdrasil.document.mutation.node.NodeMutationOps;
+import com.yggdrasil.document.mutation.node.RowHeightMutationOps;
 import com.yggdrasil.document.mutation.sheet.SheetMutationOps;
 import com.yggdrasil.document.state.DocRoomCoordinator;
 import com.yggdrasil.document.state.DocRoomCoordinator.CachedDoc;
@@ -40,6 +41,7 @@ public class BatchMutationService {
     private final DocRoomEngine engine;
     private final SheetMutationOps sheetOps;
     private final NodeMutationOps nodeOps;
+    private final RowHeightMutationOps rowHeightOps;
     private final ColumnMutationOps columnOps;
     private final ObjectMapper mapper;
 
@@ -48,6 +50,7 @@ public class BatchMutationService {
             DocRoomEngine engine,
             SheetMutationOps sheetOps,
             NodeMutationOps nodeOps,
+            RowHeightMutationOps rowHeightOps,
             ColumnMutationOps columnOps,
             ObjectMapper mapper
     ) {
@@ -55,6 +58,7 @@ public class BatchMutationService {
         this.engine = engine;
         this.sheetOps = sheetOps;
         this.nodeOps = nodeOps;
+        this.rowHeightOps = rowHeightOps;
         this.columnOps = columnOps;
         this.mapper = mapper;
     }
@@ -164,11 +168,13 @@ public class BatchMutationService {
             case "update_column" -> columnOps.applyUpdateColumn(working, docId, BatchArgReader.reqString(args, "sheetId"), BatchArgReader.reqString(args, "colKey"), BatchArgReader.optString(args, "label"), BatchArgReader.optString(args, "width"), ctx);
             case "remove_column" -> columnOps.applyRemoveColumn(working, docId, BatchArgReader.reqString(args, "sheetId"), BatchArgReader.reqString(args, "colKey"), BatchArgReader.asBoolean(args.get("purgeCellData"), "purgeCellData", false), ctx);
             case "set_column_schema" -> columnOps.applySetColumnSchema(working, docId, BatchArgReader.reqString(args, "sheetId"), BatchArgReader.reqString(args, "colKey"), BatchArgReader.toJsonNode(mapper, args.get("schema")), ctx);
+            case "reorder_columns" -> columnOps.applyReorderColumns(working, docId, BatchArgReader.reqString(args, "sheetId"), BatchArgReader.reqStringList(args, "orderedKeys"), ctx);
+            case "set_row_height" -> rowHeightOps.applySetRowHeight(working, docId, BatchArgReader.reqString(args, "sheetId"), BatchArgReader.reqString(args, "nodeId"), BatchArgReader.reqPresentValue(args, "heightPx"), ctx);
             default -> throw new DocServiceException(
                     ErrorCode.INVALID_ARGUMENT,
                     "Unsupported batch operation tool '" + tool + "'.",
                     Map.of("tool", tool),
-                    "Supported tools: add_sheet, rename_sheet, delete_sheet, set_cell, insert_node, move_node, swap_nodes, delete_node, add_column, update_column, remove_column, set_column_schema."
+                    "Supported tools: add_sheet, rename_sheet, delete_sheet, set_cell, insert_node, move_node, swap_nodes, delete_node, add_column, update_column, remove_column, set_column_schema, reorder_columns, set_row_height."
             );
         };
     }

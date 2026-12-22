@@ -169,6 +169,62 @@ class DocWebSocketHandlerTest {
         handler.afterConnectionClosed(throwingPeer, CloseStatus.SERVER_ERROR);
     }
 
+    @Test
+    void reorderColumnsBroadcastsAuthoritativelyOnDivergenceAndRowHeightsSync() throws Exception {
+        FakeWebSocketSession s1 = new FakeWebSocketSession("s1", URI.create("ws://localhost:9090/ws/doc/tvm-room"));
+        FakeWebSocketSession s2 = new FakeWebSocketSession("s2", URI.create("ws://localhost:9090/ws/doc/tvm-room"));
+        handler.afterConnectionEstablished(s1);
+        handler.afterConnectionEstablished(s2);
+
+        handler.handleTextMessage(s1, new TextMessage("""
+                {"op":"INIT_SEED","state":{"sheets":[{"id":"sheet-1","name":"Sheet 1","columns":[{"key":"name","label":"Item"},{"key":"status","label":"Status"},{"key":"owner","label":"Owner"}],"nodes":[{"id":"1","parentId":null,"name":"Root"}]}]}}
+                """));
+
+        // Matching order -> sender excluded, peer receives REORDER_COLUMNS
+        s1.sent.clear();
+        s2.sent.clear();
+        handler.handleTextMessage(s1, new TextMessage("""
+                {"op":"REORDER_COLUMNS","sheetId":"sheet-1","orderedKeys":["name","owner","status"]}
+                """));
+        assertThat(s1.sent).isEmpty();
+        assertThat(mapper.readTree(s2.sent.getLast()).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactly("name", "owner", "status");
+
+        // Concurrent column added via SYNC_COLUMNS; sender sends stale reorder -> BOTH receive authoritative order
+        handler.handleTextMessage(s2, new TextMessage("""
+                {"op":"SYNC_COLUMNS","sheetId":"sheet-1","columns":[{"key":"name","label":"Item"},{"key":"owner","label":"Owner"},{"key":"status","label":"Status"},{"key":"notes","label":"Notes","width":"5000px"}]}
+                """));
+        s1.sent.clear();
+        s2.sent.clear();
+        handler.handleTextMessage(s1, new TextMessage("""
+                {"op":"REORDER_COLUMNS","sheetId":"sheet-1","orderedKeys":["name","status","owner"]}
+                """));
+        assertThat(s1.sent).hasSize(1);
+        assertThat(s2.sent).hasSize(1);
+        assertThat(mapper.readTree(s1.sent.getLast()).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactly("name", "status", "owner", "notes");
+        assertThat(mapper.readTree(s2.sent.getLast()).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactly("name", "status", "owner", "notes");
+
+        // SET_ROW_HEIGHT clamped & CLEAR_ROW_HEIGHTS broadcast and persisted
+        s2.sent.clear();
+        handler.handleTextMessage(s1, new TextMessage("""
+                {"op":"SET_ROW_HEIGHT","sheetId":"sheet-1","nodeId":"1","heightPx":999}
+                """));
+        assertThat(mapper.readTree(s2.sent.getLast()).path("heightPx").asInt()).isEqualTo(400);
+        assertThat(store.loadSnapshot("tvm-room").orElseThrow()).contains("\"rowHeights\":{\"1\":400}");
+
+        s2.sent.clear();
+        handler.handleTextMessage(s1, new TextMessage("""
+                {"op":"CLEAR_ROW_HEIGHTS","sheetId":"sheet-1"}
+                """));
+        assertThat(mapper.readTree(s2.sent.getLast()).path("op").asText()).isEqualTo("CLEAR_ROW_HEIGHTS");
+        assertThat(store.loadSnapshot("tvm-room").orElseThrow()).doesNotContain("rowHeights");
+
+        handler.afterConnectionClosed(s1, CloseStatus.NORMAL);
+        handler.afterConnectionClosed(s2, CloseStatus.NORMAL);
+    }
+
     private String opOf(String json) {
         try {
             return mapper.readTree(json).path("op").asText();

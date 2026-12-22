@@ -50,7 +50,7 @@ public final class NodeOpApplier {
         if (newId.isEmpty() || engine.findNode(nodes, newId).isPresent()) {
             return false;
         }
-        insertAtPosition(nodes, cleanNode, msg.get("afterNodeId"));
+        insertAtPosition(nodes, cleanNode, msg.path("afterNodeId"));
         return true;
     }
 
@@ -114,12 +114,16 @@ public final class NodeOpApplier {
         for (JsonNode idItem : idsArr) {
             toRemove.add(idItem.asText());
         }
-        return removeMatching(engine.ensureArray(sheetOpt.get(), "nodes"), toRemove);
+        boolean removed = removeMatching(engine.ensureArray(sheetOpt.get(), "nodes"), toRemove);
+        if (removed) {
+            RowHeightOpApplier.pruneDeletedNodes(sheetOpt.get(), toRemove);
+        }
+        return removed;
     }
 
     private static void insertAtPosition(ArrayNode nodes, ObjectNode cleanNode, JsonNode afterField) {
-        String afterId = (afterField == null || afterField.isNull()) ? null : afterField.asText(null);
-        if (afterId == null || afterId.isEmpty()) {
+        String afterId = afterField.asText("");
+        if (afterId.isEmpty()) {
             nodes.add(cleanNode);
             return;
         }

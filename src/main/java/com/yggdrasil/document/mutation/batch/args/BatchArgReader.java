@@ -6,7 +6,9 @@ import com.yggdrasil.error.code.ErrorCode;
 import com.yggdrasil.error.exception.DocServiceException;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +28,44 @@ public final class BatchArgReader {
     public static @Nullable String optString(Map<String, Object> args, String key) {
         Object v = args.get(key);
         return v == null ? null : String.valueOf(v);
+    }
+
+    public static @Nullable Object reqPresentValue(Map<String, Object> args, String key) {
+        if (!args.containsKey(key)) {
+            throw new DocServiceException(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Missing required argument '" + key + "'.",
+                    Map.of("field", key),
+                    "Provide '" + key + "' in args (null is allowed)."
+            );
+        }
+        return args.get(key);
+    }
+
+    public static List<String> reqStringList(Map<String, Object> args, String key) {
+        Object v = args.get(key);
+        if (!(v instanceof List<?> list)) {
+            throw new DocServiceException(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Argument '" + key + "' must be a JSON array of strings.",
+                    Map.of("field", key),
+                    "Provide '" + key + "' as an array of non-null strings."
+            );
+        }
+        List<String> out = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            Object item = list.get(i);
+            if (!(item instanceof String s)) {
+                throw new DocServiceException(
+                        ErrorCode.INVALID_ARGUMENT,
+                        "Argument '" + key + "' element at index " + i + " must be a non-null string.",
+                        Map.of("field", key, "index", i),
+                        "Provide only non-null string elements in '" + key + "'."
+                );
+            }
+            out.add(s);
+        }
+        return out;
     }
 
     public static boolean asBoolean(@Nullable Object v, String key, boolean defaultVal) {

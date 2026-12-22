@@ -18,6 +18,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -93,9 +94,9 @@ class McpStreamableHttpIT {
         HttpResponse<String> notifResp = sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
         assertThat(notifResp.statusCode()).isIn(200, 202, 204);
 
-        // 3. Verify all 19 tools, 3 resources/templates, and 3 prompts registered
+        // 3. Verify all 21 tools, 3 resources/templates, and 3 prompts registered
         JsonNode toolsList = parseMcpResponse(sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}").body());
-        assertThat(toolsList.path("result").path("tools")).hasSize(19);
+        assertThat(toolsList.path("result").path("tools")).hasSize(21);
 
         JsonNode resourcesList = parseMcpResponse(sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\",\"params\":{}}").body());
         assertThat(resourcesList.path("result").path("resources")).hasSize(1);
@@ -160,6 +161,73 @@ class McpStreamableHttpIT {
         assertThat(cellRes.path("validationWarnings")).hasSize(1);
         assertThat(awaitMessage(wsQueue, m -> "SET_CELL".equals(m.path("op").asText()))).isNotNull();
 
+        // 7b. reorder_columns & set_row_height + batch_mutate + errors -> WS broadcasts
+        List<String> newOrder = List.of("name", prioCol, "env", "status", "owner", "notes");
+        JsonNode reorderRes = callTool(mcpUrl, sessionId, 20, "reorder_columns", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "orderedKeys", newOrder
+        ));
+        assertThat(reorderRes.path("ok").asBoolean()).isTrue();
+        assertThat(awaitMessage(wsQueue, m -> "REORDER_COLUMNS".equals(m.path("op").asText())).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactlyElementsOf(newOrder);
+
+        JsonNode badReorder = callTool(mcpUrl, sessionId, 21, "reorder_columns", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "orderedKeys", List.of("name", "nope")
+        ));
+        assertThat(badReorder.path("ok").asBoolean()).isFalse();
+        assertThat(badReorder.path("error").path("code").asText()).isEqualTo("COLUMN_NOT_FOUND");
+
+        JsonNode badPin = callTool(mcpUrl, sessionId, 22, "reorder_columns", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "orderedKeys", List.of(prioCol, "name", "env", "status", "owner", "notes")
+        ));
+        assertThat(badPin.path("ok").asBoolean()).isFalse();
+        assertThat(badPin.path("error").path("code").asText()).isEqualTo("INVALID_ARGUMENT");
+
+        JsonNode heightRes = callTool(mcpUrl, sessionId, 23, "set_row_height", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "nodeId", nodeId, "heightPx", 120
+        ));
+        assertThat(heightRes.path("ok").asBoolean()).isTrue();
+        assertThat(awaitMessage(wsQueue, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText())).path("heightPx").asInt()).isEqualTo(120);
+
+        Map<String, Object> clearArgs = new LinkedHashMap<>();
+        clearArgs.put("docId", "live-mcp-doc");
+        clearArgs.put("sheetId", sheetId);
+        clearArgs.put("nodeId", nodeId);
+        clearArgs.put("heightPx", null);
+        JsonNode clearHeightRes = callTool(mcpUrl, sessionId, 24, "set_row_height", clearArgs);
+        assertThat(clearHeightRes.path("ok").asBoolean()).isTrue();
+        assertThat(awaitMessage(wsQueue, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText())).path("heightPx").isNull()).isTrue();
+
+        JsonNode missingHeightParam = parseMcpResponse(sendMcp(mcpUrl, sessionId, mapper.writeValueAsString(Map.of(
+                "jsonrpc", "2.0", "id", 25, "method", "tools/call",
+                "params", Map.of("name", "set_row_height", "arguments", Map.of(
+                        "docId", "live-mcp-doc", "sheetId", sheetId, "nodeId", nodeId
+                ))
+        ))).body());
+        assertThat(missingHeightParam.path("error").path("code").asInt()).isEqualTo(-32602);
+
+        JsonNode badNodeHeight = callTool(mcpUrl, sessionId, 26, "set_row_height", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "nodeId", "missing-node", "heightPx", 100
+        ));
+        assertThat(badNodeHeight.path("error").path("code").asText()).isEqualTo("NODE_NOT_FOUND");
+
+        JsonNode badRangeHeight = callTool(mcpUrl, sessionId, 27, "set_row_height", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "nodeId", nodeId, "heightPx", 500
+        ));
+        assertThat(badRangeHeight.path("error").path("code").asText()).isEqualTo("INVALID_ARGUMENT");
+
+        List<String> batchOrder = List.of("name", "notes", prioCol, "env", "status", "owner");
+        JsonNode batchRes = callTool(mcpUrl, sessionId, 28, "batch_mutate", Map.of(
+                "docId", "live-mcp-doc",
+                "operations", List.of(
+                        Map.of("tool", "reorder_columns", "args", Map.of("sheetId", sheetId, "orderedKeys", batchOrder)),
+                        Map.of("tool", "set_row_height", "args", Map.of("sheetId", sheetId, "nodeId", nodeId, "heightPx", 88))
+                )
+        ));
+        assertThat(batchRes.path("ok").asBoolean()).isTrue();
+        assertThat(awaitMessage(wsQueue, m -> "REORDER_COLUMNS".equals(m.path("op").asText())).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactlyElementsOf(batchOrder);
+        assertThat(awaitMessage(wsQueue, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText())).path("heightPx").asInt()).isEqualTo(88);
+
         // 8. search_nodes(onlyInvalid=true) finds the warning cell
         JsonNode searchRes = callTool(mcpUrl, sessionId, 15, "search_nodes", Map.of(
                 "docId", "live-mcp-doc", "sheetId", sheetId, "onlyInvalid", true
@@ -209,7 +277,11 @@ class McpStreamableHttpIT {
                 "params", Map.of("name", toolName, "arguments", args)
         ));
         JsonNode rpcResp = parseMcpResponse(sendMcp(mcpUrl, sessionId, body).body());
-        String text = rpcResp.path("result").path("content").get(0).path("text").asText();
+        JsonNode content = rpcResp.path("result").path("content");
+        assertThat(content.isArray() && !content.isEmpty())
+                .as("Expected content[0] for %s, got: %s", toolName, rpcResp)
+                .isTrue();
+        String text = content.get(0).path("text").asText();
         return mapper.readTree(text);
     }
 

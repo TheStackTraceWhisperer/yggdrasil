@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
+import com.yggdrasil.document.engine.op.LayoutBounds;
 import com.yggdrasil.document.model.batch.BatchContext;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
@@ -97,6 +98,17 @@ public class ColumnMutationOps {
                 doc -> applySetColumnSchema(doc, docId, sheetId, colKey, rawSchema, BatchContext.empty()));
     }
 
+    public ServiceResult reorderColumns(
+            String docId,
+            String sheetId,
+            @Nullable List<String> orderedKeys,
+            @Nullable Long expectedRevision,
+            String actor
+    ) {
+        return coordinator.executeSingleMutation(docId, "reorder_columns", expectedRevision, actor,
+                doc -> applyReorderColumns(doc, docId, sheetId, orderedKeys, BatchContext.empty()));
+    }
+
     public MutationOutcome applyAddColumn(
             ObjectNode working,
             String docId,
@@ -108,7 +120,9 @@ public class ColumnMutationOps {
     ) {
         ObjectNode sheet = requireExistingSheet(working, docId, sheetId, ctx);
         String cleanLabel = requireNonBlank(label, "Column label cannot be blank.");
-        String cleanWidth = (width == null || width.isBlank()) ? "150px" : width.trim();
+        String cleanWidth = (width == null || width.isBlank())
+                ? LayoutBounds.DEFAULT_COL_WIDTH
+                : LayoutBounds.validateMcpColumnWidth(width);
         ObjectNode schemaObj = (rawSchema != null && !rawSchema.isNull() && !rawSchema.isMissingNode())
                 ? validator.validateAndNormalizeSchema(rawSchema, mapper)
                 : templates.defaultSchema(mapper, "freeform", List.of());
@@ -140,7 +154,8 @@ public class ColumnMutationOps {
             @Nullable String width,
             BatchContext ctx
     ) {
-        ObjectNode sheet = requireExistingColumnSheet(working, docId, sheetId, colKey, ctx);
+        ObjectNode sheet = requireExistingSheet(working, docId, sheetId, ctx);
+        ensureColumnExists(docId, sheetId, sheet, colKey, ctx);
         if (label == null && width == null) {
             throw new DocServiceException(
                     ErrorCode.INVALID_ARGUMENT,
@@ -150,7 +165,7 @@ public class ColumnMutationOps {
             );
         }
         String cleanLabel = label == null ? null : requireNonBlank(label, "Column label cannot be blank.");
-        String cleanWidth = width == null ? null : requireNonBlank(width, "Column width cannot be blank.");
+        String cleanWidth = width == null ? null : LayoutBounds.validateMcpColumnWidth(width);
 
         ArrayNode newCols = engine.ensureArray(sheet, "columns").deepCopy();
         ObjectNode updatedCol = updateColumnEntry(newCols, colKey, cleanLabel, cleanWidth);
@@ -190,7 +205,11 @@ public class ColumnMutationOps {
         ObjectNode opMsg = buildSyncColumnsOp(sheetId, newCols, newSchemas);
         engine.applyOperation(working, opMsg);
         if (purgeCellData) {
-            purgeColumnFromNodes(sheet, colKey);
+            for (JsonNode n : engine.ensureArray(sheet, "nodes")) {
+                if (n instanceof ObjectNode nodeObj) {
+                    nodeObj.remove(colKey);
+                }
+            }
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -208,7 +227,8 @@ public class ColumnMutationOps {
             @Nullable JsonNode rawSchema,
             BatchContext ctx
     ) {
-        ObjectNode sheet = requireExistingColumnSheet(working, docId, sheetId, colKey, ctx);
+        ObjectNode sheet = requireExistingSheet(working, docId, sheetId, ctx);
+        ensureColumnExists(docId, sheetId, sheet, colKey, ctx);
         ObjectNode normalizedSchema = validator.validateAndNormalizeSchema(rawSchema, mapper);
 
         ObjectNode opMsg = mapper.createObjectNode().put("op", "SET_SCHEMA").put("sheetId", sheetId).put("colKey", colKey);
@@ -223,17 +243,31 @@ public class ColumnMutationOps {
         return new MutationOutcome(result, warnings, List.of(coordinator.writeJson(opMsg)));
     }
 
+    public MutationOutcome applyReorderColumns(
+            ObjectNode working,
+            String docId,
+            String sheetId,
+            @Nullable List<String> orderedKeys,
+            BatchContext ctx
+    ) {
+        ObjectNode sheet = requireExistingSheet(working, docId, sheetId, ctx);
+        ArrayNode cleanKeys = ColumnReorderValidator.validate(docId, sheetId, sheet, orderedKeys, ctx, mapper);
+
+        ObjectNode opMsg = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", sheetId);
+        opMsg.set("orderedKeys", cleanKeys);
+        engine.applyOperation(working, opMsg);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("sheetId", sheetId);
+        result.put("orderedKeys", cleanKeys.deepCopy());
+        return new MutationOutcome(result, List.of(), List.of(coordinator.writeJson(opMsg)));
+    }
+
     private ObjectNode requireExistingSheet(ObjectNode working, String docId, String sheetId, BatchContext ctx) {
         if (ctx.newSheetIds().contains(sheetId)) {
             throw coordinator.sheetNotFound(docId, sheetId, true);
         }
         return coordinator.requireSheet(working, docId, sheetId);
-    }
-
-    private ObjectNode requireExistingColumnSheet(ObjectNode working, String docId, String sheetId, String colKey, BatchContext ctx) {
-        ObjectNode sheet = requireExistingSheet(working, docId, sheetId, ctx);
-        ensureColumnExists(docId, sheetId, sheet, colKey, ctx);
-        return sheet;
     }
 
     private void ensureColumnExists(String docId, String sheetId, ObjectNode sheet, String colKey, BatchContext ctx) {
@@ -268,14 +302,6 @@ public class ColumnMutationOps {
             }
         }
         return newCols;
-    }
-
-    private void purgeColumnFromNodes(ObjectNode sheet, String colKey) {
-        for (JsonNode n : engine.ensureArray(sheet, "nodes")) {
-            if (n instanceof ObjectNode nodeObj) {
-                nodeObj.remove(colKey);
-            }
-        }
     }
 
     private ObjectNode buildSyncColumnsOp(String sheetId, ArrayNode columns, ObjectNode schemas) {

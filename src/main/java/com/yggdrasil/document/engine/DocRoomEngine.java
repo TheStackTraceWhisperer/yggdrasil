@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yggdrasil.document.engine.op.LayoutBounds;
 import com.yggdrasil.document.engine.op.NodeOpApplier;
+import com.yggdrasil.document.engine.op.RowHeightOpApplier;
 import com.yggdrasil.document.engine.op.SheetColumnOpApplier;
 import com.yggdrasil.error.code.ErrorCode;
 import com.yggdrasil.error.exception.DocServiceException;
@@ -59,6 +61,9 @@ public class DocRoomEngine {
             case "SWAP_NODES" -> NodeOpApplier.applySwapNodes(this, docRoot, msg);
             case "DELETE_NODES" -> NodeOpApplier.applyDeleteNodes(this, docRoot, msg);
             case "SYNC_COLUMNS" -> SheetColumnOpApplier.applySyncColumns(this, docRoot, msg);
+            case "REORDER_COLUMNS" -> SheetColumnOpApplier.applyReorderColumns(this, docRoot, msg);
+            case "SET_ROW_HEIGHT" -> RowHeightOpApplier.applySetRowHeight(this, docRoot, msg);
+            case "CLEAR_ROW_HEIGHTS" -> RowHeightOpApplier.applyClearRowHeights(this, docRoot, msg);
             case "SET_SCHEMA" -> SheetColumnOpApplier.applySetSchema(this, docRoot, msg);
             case "ADD_SHEET" -> SheetColumnOpApplier.applyAddSheet(this, docRoot, msg);
             case "RENAME_SHEET" -> SheetColumnOpApplier.applyRenameSheet(this, docRoot, msg);
@@ -75,6 +80,7 @@ public class DocRoomEngine {
         String op = copy.path("op").asText("");
         if ("SYNC_COLUMNS".equals(op) && copy.get("columns") instanceof ArrayNode colsArr) {
             stripHiddenFromColumns(colsArr);
+            LayoutBounds.sanitizeColumnWidths(colsArr);
         } else if ("ADD_SHEET".equals(op) && copy.get("sheet") instanceof ObjectNode sheetObj) {
             copy.set("sheet", sanitizeSheet(sheetObj));
         } else if ("INSERT_NODE".equals(op) && copy.get("node") instanceof ObjectNode nodeObj) {
@@ -83,16 +89,29 @@ public class DocRoomEngine {
         return copy;
     }
 
+    public ObjectNode buildBroadcastPayload(ObjectNode workingDoc, JsonNode msg, ObjectMapper mapper) {
+        return switch (msg.path("op").asText("")) {
+            case "REORDER_COLUMNS" -> buildReorderBroadcast(workingDoc, msg, mapper);
+            case "SET_ROW_HEIGHT" -> buildSetRowHeightBroadcast(workingDoc, msg, mapper);
+            case "CLEAR_ROW_HEIGHTS" -> mapper.createObjectNode()
+                    .put("op", "CLEAR_ROW_HEIGHTS")
+                    .put("sheetId", msg.path("sheetId").asText(""));
+            default -> sanitizeOperationPayload(msg, mapper);
+        };
+    }
+
     public ObjectNode sanitizeSheet(ObjectNode sheetObj) {
         ObjectNode copy = sheetObj.deepCopy();
         if (copy.get("columns") instanceof ArrayNode colsArr) {
             stripHiddenFromColumns(colsArr);
+            LayoutBounds.sanitizeColumnWidths(colsArr);
         }
         for (JsonNode n : ensureArray(copy, "nodes")) {
             if (n instanceof ObjectNode nodeObj) {
                 nodeObj.remove("expanded");
             }
         }
+        RowHeightOpApplier.sanitizeRowHeights(copy);
         return copy;
     }
 
@@ -145,5 +164,39 @@ public class DocRoomEngine {
     public ObjectNode ensureObject(ObjectNode parent, String field) {
         JsonNode existing = parent.get(field);
         return existing instanceof ObjectNode obj ? obj : parent.putObject(field);
+    }
+
+    private ObjectNode buildReorderBroadcast(ObjectNode workingDoc, JsonNode msg, ObjectMapper mapper) {
+        String sheetId = msg.path("sheetId").asText("");
+        ObjectNode out = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", sheetId);
+        ArrayNode keys = out.putArray("orderedKeys");
+        Optional<ObjectNode> sheetOpt = findSheet(workingDoc, sheetId);
+        if (sheetOpt.isPresent() && sheetOpt.get().get("columns") instanceof ArrayNode cols) {
+            for (JsonNode col : cols) {
+                String key = col.path("key").asText("");
+                if (!key.isEmpty()) {
+                    keys.add(key);
+                }
+            }
+        }
+        return out;
+    }
+
+    private ObjectNode buildSetRowHeightBroadcast(ObjectNode workingDoc, JsonNode msg, ObjectMapper mapper) {
+        String sheetId = msg.path("sheetId").asText("");
+        String nodeId = msg.path("nodeId").asText("");
+        ObjectNode out = mapper.createObjectNode()
+                .put("op", "SET_ROW_HEIGHT")
+                .put("sheetId", sheetId)
+                .put("nodeId", nodeId);
+        JsonNode stored = findSheet(workingDoc, sheetId)
+                .map(sheet -> sheet.path(RowHeightOpApplier.FIELD_ROW_HEIGHTS).get(nodeId))
+                .orElse(null);
+        if (stored != null && stored.isIntegralNumber()) {
+            out.put("heightPx", stored.intValue());
+        } else {
+            out.putNull("heightPx");
+        }
+        return out;
     }
 }

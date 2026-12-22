@@ -140,6 +140,40 @@ class YggdrasilApplicationIT {
                 .isEqualTo("2");
 
         peer1.sendMessage(new TextMessage("""
+                {"op":"SYNC_COLUMNS","sheetId":"sheet-1","columns":[{"key":"name","label":"Item","width":"40%"},{"key":"status","label":"Status","width":"120px"},{"key":"notes","label":"Notes","width":"200px"}]}
+                """));
+        assertThat(awaitMessage(q2, m -> "SYNC_COLUMNS".equals(m.path("op").asText()))).isNotNull();
+
+        peer1.sendMessage(new TextMessage("""
+                {"op":"REORDER_COLUMNS","sheetId":"sheet-1","orderedKeys":["name","notes","status"]}
+                """));
+        assertThat(awaitMessage(q2, m -> "REORDER_COLUMNS".equals(m.path("op").asText())).path("orderedKeys"))
+                .extracting(JsonNode::asText).containsExactly("name", "notes", "status");
+
+        peer1.sendMessage(new TextMessage("""
+                {"op":"SET_ROW_HEIGHT","sheetId":"sheet-1","nodeId":"1","heightPx":140}
+                """));
+        assertThat(awaitMessage(q2, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText())).path("heightPx").asInt())
+                .isEqualTo(140);
+
+        peer1.sendMessage(new TextMessage("""
+                {"op":"SET_ROW_HEIGHT","sheetId":"sheet-1","nodeId":"2","heightPx":90}
+                """));
+        assertThat(awaitMessage(q2, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText()) && "2".equals(m.path("nodeId").asText())).path("heightPx").asInt())
+                .isEqualTo(90);
+
+        peer1.sendMessage(new TextMessage("""
+                {"op":"CLEAR_ROW_HEIGHTS","sheetId":"sheet-1"}
+                """));
+        assertThat(awaitMessage(q2, m -> "CLEAR_ROW_HEIGHTS".equals(m.path("op").asText())).path("sheetId").asText())
+                .isEqualTo("sheet-1");
+
+        peer1.sendMessage(new TextMessage("""
+                {"op":"SET_ROW_HEIGHT","sheetId":"sheet-1","nodeId":"2","heightPx":96}
+                """));
+        assertThat(awaitMessage(q2, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText()) && m.path("heightPx").asInt() == 96)).isNotNull();
+
+        peer1.sendMessage(new TextMessage("""
                 {"op":"ADD_SHEET","sheet":{"id":"sheet-2","name":"Second","columns":[{"key":"name","label":"Item"}],"columnSchemas":{},"nodes":[]}}
                 """));
         assertThat(awaitMessage(q2, m -> "ADD_SHEET".equals(m.path("op").asText())).path("sheet").path("id").asText())
@@ -176,10 +210,15 @@ class YggdrasilApplicationIT {
         BlockingQueue<JsonNode> q3 = new LinkedBlockingQueue<>();
         WebSocketSession peer3 = client.execute(new QueueHandler(q3, mapper), wsUrl).get(5, TimeUnit.SECONDS);
         JsonNode init3 = awaitMessage(q3, m -> "INIT".equals(m.path("op").asText()));
-        JsonNode reloadedNodes = init3.path("state").path("sheets").get(0).path("nodes");
+        JsonNode reloadedSheet = init3.path("state").path("sheets").get(0);
+        JsonNode reloadedNodes = reloadedSheet.path("nodes");
         assertThat(reloadedNodes).hasSize(2);
         assertThat(reloadedNodes.get(0).path("name").asText()).isEqualTo("Updated Root");
         assertThat(reloadedNodes.get(1).path("id").asText()).isEqualTo("2");
+        assertThat(reloadedSheet.path("columns")).extracting(c -> c.path("key").asText())
+                .containsExactly("name", "notes", "status");
+        assertThat(reloadedSheet.path("rowHeights").size()).isEqualTo(1);
+        assertThat(reloadedSheet.path("rowHeights").path("2").asInt()).isEqualTo(96);
         peer3.close();
     }
 

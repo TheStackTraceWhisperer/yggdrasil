@@ -8,9 +8,11 @@ import com.yggdrasil.document.model.batch.BatchOpInput;
 import com.yggdrasil.document.mutation.batch.BatchMutationService;
 import com.yggdrasil.document.mutation.column.ColumnMutationOps;
 import com.yggdrasil.document.mutation.node.NodeMutationOps;
+import com.yggdrasil.document.mutation.node.RowHeightMutationOps;
 import com.yggdrasil.document.mutation.sheet.SheetMutationOps;
 import com.yggdrasil.document.persistence.SqliteDocStore;
 import com.yggdrasil.document.query.DocQueryService;
+import com.yggdrasil.document.query.sheet.SheetTreeProjector;
 import com.yggdrasil.document.state.DocRoomCoordinator;
 import com.yggdrasil.document.template.DocTemplateFactory;
 import com.yggdrasil.document.validation.SheetSchemaValidator;
@@ -50,9 +52,11 @@ class DocServiceTest {
     private SqliteDocStore store;
     private SheetMutationOps sheetOps;
     private NodeMutationOps nodeOps;
+    private RowHeightMutationOps rowHeightOps;
     private ColumnMutationOps columnOps;
     private BatchMutationService batchService;
     private DocQueryService queryService;
+    private SheetTreeProjector sheetProjector;
     private DocWsSyncService wsSyncService;
     private RecordingBroadcaster broadcaster;
 
@@ -77,9 +81,11 @@ class DocServiceTest {
 
         sheetOps = new SheetMutationOps(coordinator, store, engine, templates, mapper);
         nodeOps = new NodeMutationOps(coordinator, engine, hierarchy, validator, mapper);
+        rowHeightOps = new RowHeightMutationOps(coordinator, engine, mapper);
         columnOps = new ColumnMutationOps(coordinator, engine, templates, validator, mapper);
-        batchService = new BatchMutationService(coordinator, engine, sheetOps, nodeOps, columnOps, mapper);
+        batchService = new BatchMutationService(coordinator, engine, sheetOps, nodeOps, rowHeightOps, columnOps, mapper);
         queryService = new DocQueryService(coordinator, store, engine, hierarchy, mapper);
+        sheetProjector = new SheetTreeProjector(coordinator, engine, hierarchy, mapper);
         wsSyncService = new DocWsSyncService(coordinator, store, engine, mapper);
     }
 
@@ -247,6 +253,114 @@ class DocServiceTest {
                 "corrupt-mcp", "{not-json", 1L, 1L);
         assertThatThrownBy(() -> queryService.getDocumentSummary("corrupt-mcp"))
                 .isInstanceOf(CorruptDocumentException.class);
+    }
+
+    @Test
+    void reorderColumnsSetRowHeightWidthValidationAndBatchRollback() {
+        var created = sheetOps.createDocument("tvm-doc", "TVM", true, false, "mcp:test");
+        String sheetId = (String) created.data().get("sheetId");
+        String nodeId = (String) nodeOps.insertNode("tvm-doc", sheetId, "Alpha", null, null, null, false, null, "mcp:test").data().get("nodeId");
+
+        // Column width validation on add/update
+        assertThatThrownBy(() -> columnOps.addColumn("tvm-doc", sheetId, "Bad", "30px", null, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        String newColKey = (String) columnOps.addColumn("tvm-doc", sheetId, "Priority", "200px", null, null, "mcp:test").data().get("colKey");
+        assertThatThrownBy(() -> columnOps.updateColumn("tvm-doc", sheetId, newColKey, null, "900px", null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        columnOps.updateColumn("tvm-doc", sheetId, newColKey, null, "25%", null, "mcp:test");
+
+        // reorder_columns validation and success
+        long revBeforeReorder = queryService.getDocumentSummary("tvm-doc").revision();
+        assertThatThrownBy(() -> columnOps.reorderColumns("tvm-doc", sheetId, List.of("name", "unknown"), null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.COLUMN_NOT_FOUND);
+        assertThatThrownBy(() -> columnOps.reorderColumns("tvm-doc", sheetId, List.of("name", "status"), null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        assertThatThrownBy(() -> columnOps.reorderColumns("tvm-doc", sheetId, List.of("name", "env", "env", "status", "owner", "notes", newColKey), null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        assertThatThrownBy(() -> columnOps.reorderColumns("tvm-doc", sheetId, List.of("env", "name", "status", "owner", "notes", newColKey), null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        assertThatThrownBy(() -> columnOps.reorderColumns("tvm-doc", sheetId, List.of("name", newColKey, "status", "env", "owner", "notes"), revBeforeReorder - 1, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.REVISION_CONFLICT);
+
+        var reordered = columnOps.reorderColumns("tvm-doc", sheetId, List.of("name", newColKey, "status", "env", "owner", "notes"), revBeforeReorder, "mcp:test");
+        assertThat(reordered.revision()).isEqualTo(revBeforeReorder + 1);
+
+        // set_row_height set, clear, validation, and SheetTreeProjector projection
+        assertThatThrownBy(() -> rowHeightOps.setRowHeight("tvm-doc", sheetId, "missing", 120, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.NODE_NOT_FOUND);
+        assertThatThrownBy(() -> rowHeightOps.setRowHeight("tvm-doc", sheetId, nodeId, 23, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        assertThatThrownBy(() -> rowHeightOps.setRowHeight("tvm-doc", sheetId, nodeId, 120.5, null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+        assertThatThrownBy(() -> rowHeightOps.setRowHeight("tvm-doc", sheetId, nodeId, "120", null, "mcp:test"))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.INVALID_ARGUMENT);
+
+        rowHeightOps.setRowHeight("tvm-doc", sheetId, nodeId, 120, null, "mcp:test");
+        var projectedWithHeight = sheetProjector.getSheet("tvm-doc", sheetId, "flat", null, null, null, 50, 0);
+        assertThat(projectedWithHeight.data().get("rowHeights")).isNotNull();
+        assertThat(((JsonNode) projectedWithHeight.data().get("rowHeights")).path(nodeId).asInt()).isEqualTo(120);
+
+        rowHeightOps.setRowHeight("tvm-doc", sheetId, nodeId, null, null, "mcp:test");
+        var projectedCleared = sheetProjector.getSheet("tvm-doc", sheetId, "flat", null, null, null, 50, 0);
+        assertThat(projectedCleared.data()).doesNotContainKey("rowHeights");
+
+        // batch_mutate commit + rollback with reorder_columns & set_row_height
+        long revBeforeBatch = queryService.getDocumentSummary("tvm-doc").revision();
+        var batchOk = batchService.batchMutate(
+                "tvm-doc",
+                List.of(
+                        new BatchOpInput("reorder_columns", Map.of("sheetId", sheetId, "orderedKeys", List.of("name", "notes", newColKey, "status", "env", "owner"))),
+                        new BatchOpInput("set_row_height", Map.of("sheetId", sheetId, "nodeId", nodeId, "heightPx", 96))
+                ),
+                false, revBeforeBatch, "mcp:test"
+        );
+        assertThat(batchOk.revision()).isEqualTo(revBeforeBatch + 1);
+
+        assertThatThrownBy(() -> batchService.batchMutate(
+                "tvm-doc",
+                List.of(
+                        new BatchOpInput("set_row_height", Map.of("sheetId", sheetId, "nodeId", nodeId, "heightPx", 250)),
+                        new BatchOpInput("reorder_columns", Map.of("sheetId", sheetId, "orderedKeys", List.of("status", "name")))
+                ),
+                false, batchOk.revision(), "mcp:test"
+        ))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.BATCH_FAILED);
+        var afterRollback = sheetProjector.getSheet("tvm-doc", sheetId, "flat", null, null, null, 50, 0);
+        assertThat(((JsonNode) afterRollback.data().get("rowHeights")).path(nodeId).asInt()).isEqualTo(96);
+
+        // Missing heightPx key in batch_mutate rejected
+        assertThatThrownBy(() -> batchService.batchMutate(
+                "tvm-doc",
+                List.of(new BatchOpInput("set_row_height", Map.of("sheetId", sheetId, "nodeId", nodeId))),
+                false, batchOk.revision(), "mcp:test"
+        ))
+                .isInstanceOf(DocServiceException.class)
+                .extracting(e -> ((DocServiceException) e).getCode())
+                .isEqualTo(ErrorCode.BATCH_FAILED);
     }
 
     private static final class RecordingBroadcaster implements DocRoomBroadcaster {

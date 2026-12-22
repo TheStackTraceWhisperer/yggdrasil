@@ -287,4 +287,90 @@ class DocRoomEngineTest {
         assertThat(engine.applyOperation(doc, mapper.createObjectNode().put("op", "DELETE_SHEET").put("sheetId", "sheet-2"))).isTrue();
         assertThat(doc.path("sheets")).hasSize(1);
     }
+
+    @Test
+    void reorderColumnsPinsPrimaryAndMergesConcurrentAndDeletedKeys() throws Exception {
+        ObjectNode doc = sampleDoc();
+        ArrayNode cols = (ArrayNode) doc.path("sheets").get(0).path("columns");
+        cols.addObject().put("key", "owner").put("label", "Owner").put("width", "150px");
+        cols.addObject().put("key", "notes").put("label", "Notes").put("width", "200px");
+
+        // Normal reorder with duplicate, deleted key, and concurrently added column missing from request
+        ObjectNode reorder = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", "sheet-1");
+        reorder.putArray("orderedKeys").add("name").add("owner").add("deleted_col").add("owner").add("status");
+        assertThat(engine.applyOperation(doc, reorder)).isTrue();
+        ObjectNode broadcast = engine.buildBroadcastPayload(doc, reorder, mapper);
+        assertThat(broadcast.path("orderedKeys")).extracting(JsonNode::asText)
+                .containsExactly("name", "owner", "status", "notes");
+
+        // Reject name not first, non-string first, empty/missing array, missing sheet
+        ObjectNode badOrder = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", "sheet-1");
+        badOrder.putArray("orderedKeys").add("status").add("name").add("owner").add("notes");
+        assertThat(engine.applyOperation(doc, badOrder)).isFalse();
+
+        ObjectNode nonTextFirst = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", "sheet-1");
+        nonTextFirst.putArray("orderedKeys").add(123).add("name");
+        assertThat(engine.applyOperation(doc, nonTextFirst)).isFalse();
+
+        ObjectNode emptyKeys = mapper.createObjectNode().put("op", "REORDER_COLUMNS").put("sheetId", "sheet-1");
+        emptyKeys.putArray("orderedKeys");
+        assertThat(engine.applyOperation(doc, emptyKeys)).isFalse();
+        assertThat(engine.applyOperation(doc, reorder.deepCopy().put("sheetId", "missing"))).isFalse();
+        assertThat(engine.applyOperation(doc, reorder.deepCopy().put("sheetId", ""))).isFalse();
+    }
+
+    @Test
+    void rowHeightsSetClampClearPruneOnDeleteAndSanitize() throws Exception {
+        ObjectNode doc = sampleDoc();
+        ObjectNode sheet = (ObjectNode) doc.path("sheets").get(0);
+
+        // Set and clamp high/low
+        ObjectNode setHigh = mapper.createObjectNode().put("op", "SET_ROW_HEIGHT")
+                .put("sheetId", "sheet-1").put("nodeId", "2").put("heightPx", 999);
+        assertThat(engine.applyOperation(doc, setHigh)).isTrue();
+        assertThat(sheet.path("rowHeights").path("2").asInt()).isEqualTo(400);
+        assertThat(engine.buildBroadcastPayload(doc, setHigh, mapper).path("heightPx").asInt()).isEqualTo(400);
+
+        ObjectNode setLow = setHigh.deepCopy().put("nodeId", "3").put("heightPx", 5);
+        assertThat(engine.applyOperation(doc, setLow)).isTrue();
+        assertThat(sheet.path("rowHeights").path("3").asInt()).isEqualTo(24);
+
+        // Reject invalid types and missing sheet/node
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("heightPx", 120.5))).isFalse();
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("heightPx", "120"))).isFalse();
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("heightPx", true))).isFalse();
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("nodeId", "missing"))).isFalse();
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("sheetId", "missing"))).isFalse();
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("sheetId", ""))).isFalse();
+
+        // Deleting node 2 prunes rowHeights[2], keeps node 3
+        ObjectNode deleteTwo = mapper.createObjectNode().put("op", "DELETE_NODES").put("sheetId", "sheet-1");
+        deleteTwo.putArray("nodeIds").add("2");
+        assertThat(engine.applyOperation(doc, deleteTwo)).isTrue();
+        assertThat(sheet.path("rowHeights").has("2")).isFalse();
+        assertThat(sheet.path("rowHeights").path("3").asInt()).isEqualTo(24);
+
+        // Clearing node 3 via null drops empty rowHeights map
+        ObjectNode clearThree = mapper.createObjectNode().put("op", "SET_ROW_HEIGHT")
+                .put("sheetId", "sheet-1").put("nodeId", "3").putNull("heightPx");
+        assertThat(engine.applyOperation(doc, clearThree)).isTrue();
+        assertThat(sheet.has("rowHeights")).isFalse();
+        assertThat(engine.buildBroadcastPayload(doc, clearThree, mapper).path("heightPx").isNull()).isTrue();
+
+        // Missing heightPx also clears
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("nodeId", "1").put("heightPx", 80))).isTrue();
+        ObjectNode clearMissingField = mapper.createObjectNode().put("op", "SET_ROW_HEIGHT")
+                .put("sheetId", "sheet-1").put("nodeId", "1");
+        assertThat(engine.applyOperation(doc, clearMissingField)).isTrue();
+        assertThat(sheet.has("rowHeights")).isFalse();
+
+        // CLEAR_ROW_HEIGHTS removes whole map
+        assertThat(engine.applyOperation(doc, setHigh.deepCopy().put("nodeId", "1").put("heightPx", 120))).isTrue();
+        ObjectNode clearAll = mapper.createObjectNode().put("op", "CLEAR_ROW_HEIGHTS").put("sheetId", "sheet-1");
+        assertThat(engine.applyOperation(doc, clearAll)).isTrue();
+        assertThat(sheet.has("rowHeights")).isFalse();
+        assertThat(engine.buildBroadcastPayload(doc, clearAll, mapper).path("op").asText()).isEqualTo("CLEAR_ROW_HEIGHTS");
+        assertThat(engine.applyOperation(doc, clearAll.deepCopy().put("sheetId", "missing"))).isFalse();
+        assertThat(engine.applyOperation(doc, clearAll.deepCopy().put("sheetId", ""))).isFalse();
+    }
 }

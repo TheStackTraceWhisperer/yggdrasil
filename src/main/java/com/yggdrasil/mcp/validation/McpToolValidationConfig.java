@@ -1,5 +1,10 @@
 package com.yggdrasil.mcp.validation;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpError;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
@@ -25,6 +30,23 @@ import java.util.Set;
 @Configuration
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true", matchIfMissing = true)
 public class McpToolValidationConfig {
+
+    /**
+     * Overrides Spring AI's default {@code mcpServerObjectMapper} (which sets {@code Include.NON_NULL})
+     * so {@code convertValue} preserves explicit {@code null} map entries such as {@code set_row_height(heightPx: null)}
+     * and {@code set_cell(value: null)}. MCP schema records retain {@code @JsonInclude(NON_ABSENT)} on outbound JSON.
+     */
+    @Bean(name = "mcpServerObjectMapper", defaultCandidate = false)
+    public static ObjectMapper mcpServerObjectMapper() {
+        return JsonMapper.builder()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .enable(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT)
+                .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .serializationInclusion(JsonInclude.Include.ALWAYS)
+                .findAndAddModules()
+                .build();
+    }
 
     @Bean
     public static BeanPostProcessor mcpToolStrictValidationPostProcessor() {
@@ -106,7 +128,8 @@ public class McpToolValidationConfig {
                     .build();
         }
         for (String req : required) {
-            boolean allowNullValue = "set_cell".equals(toolName) && "value".equals(req);
+            boolean allowNullValue = ("set_cell".equals(toolName) && "value".equals(req))
+                    || ("set_row_height".equals(toolName) && "heightPx".equals(req));
             if (!args.containsKey(req) || (!allowNullValue && args.get(req) == null)) {
                 throw McpError.builder(ErrorCodes.INVALID_PARAMS)
                         .message("Missing required parameter '" + req + "' for tool '" + toolName + "'.")

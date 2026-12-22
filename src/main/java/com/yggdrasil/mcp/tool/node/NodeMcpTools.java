@@ -2,6 +2,7 @@ package com.yggdrasil.mcp.tool.node;
 
 import com.yggdrasil.document.mutation.batch.BatchMutationService;
 import com.yggdrasil.document.mutation.node.NodeMutationOps;
+import com.yggdrasil.document.mutation.node.RowHeightMutationOps;
 import com.yggdrasil.error.exception.DocServiceException;
 import com.yggdrasil.mcp.envelope.McpEnvelopeHelper;
 import com.yggdrasil.mcp.tool.batch.BatchOpParser;
@@ -24,11 +25,18 @@ import java.util.Map;
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true", matchIfMissing = true)
 public class NodeMcpTools {
     private final NodeMutationOps nodeOps;
+    private final RowHeightMutationOps rowHeightOps;
     private final BatchMutationService batchService;
     private final McpEnvelopeHelper envelope;
 
-    public NodeMcpTools(NodeMutationOps nodeOps, BatchMutationService batchService, McpEnvelopeHelper envelope) {
+    public NodeMcpTools(
+            NodeMutationOps nodeOps,
+            RowHeightMutationOps rowHeightOps,
+            BatchMutationService batchService,
+            McpEnvelopeHelper envelope
+    ) {
         this.nodeOps = nodeOps;
+        this.rowHeightOps = rowHeightOps;
         this.batchService = batchService;
         this.envelope = envelope;
     }
@@ -157,6 +165,26 @@ public class NodeMcpTools {
         try {
             return envelope.ok(batchService.batchMutate(docId, BatchOpParser.parse(operations),
                     Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.extractActor(exchange)));
+        } catch (DocServiceException e) {
+            return envelope.error(e);
+        }
+    }
+
+    @McpTool(
+            name = "set_row_height",
+            description = "Set or clear a shared per-row height override in sheet.rowHeights (integer 24..400 pixels, or null to clear).",
+            annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = false)
+    )
+    public CallToolResult setRowHeight(
+            McpSyncServerExchange exchange,
+            @McpToolParam(required = true, description = "Document identifier.") String docId,
+            @McpToolParam(required = true, description = "Sheet identifier.") String sheetId,
+            @McpToolParam(required = true, description = "Target node identifier.") String nodeId,
+            @McpToolParam(required = true, description = "Integer pixel height in [24, 400], or null to clear the shared override.") @Nullable Object heightPx,
+            @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
+    ) {
+        try {
+            return envelope.ok(rowHeightOps.setRowHeight(docId, sheetId, nodeId, heightPx, expectedRevision, envelope.extractActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }

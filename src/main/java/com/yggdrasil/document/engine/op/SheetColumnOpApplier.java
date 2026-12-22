@@ -23,6 +23,7 @@ public final class SheetColumnOpApplier {
         if (msg.get("columns") instanceof ArrayNode colsArr) {
             ArrayNode cleanCols = colsArr.deepCopy();
             DocRoomEngine.stripHiddenFromColumns(cleanCols);
+            LayoutBounds.sanitizeColumnWidths(cleanCols);
             sheet.set("columns", cleanCols);
             backfillMissingColumnValues(engine.ensureArray(sheet, "nodes"), cleanCols);
         }
@@ -30,6 +31,10 @@ public final class SheetColumnOpApplier {
             sheet.set("columnSchemas", schemasObj.deepCopy());
         }
         return true;
+    }
+
+    public static boolean applyReorderColumns(DocRoomEngine engine, ObjectNode docRoot, JsonNode msg) {
+        return ColumnReorderOpApplier.apply(engine, docRoot, msg);
     }
 
     public static boolean applySetSchema(DocRoomEngine engine, ObjectNode docRoot, JsonNode msg) {

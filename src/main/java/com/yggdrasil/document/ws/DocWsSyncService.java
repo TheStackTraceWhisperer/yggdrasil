@@ -81,7 +81,8 @@ public class DocWsSyncService {
             if (currentOpt.isPresent()) {
                 ObjectNode working = currentOpt.get().state().deepCopy();
                 if (engine.applyOperation(working, msg)) {
-                    String cleanOpJson = coordinator.writeJson(engine.sanitizeOperationPayload(msg, mapper));
+                    ObjectNode authoritativeOp = engine.buildBroadcastPayload(working, msg, mapper);
+                    String cleanOpJson = coordinator.writeJson(authoritativeOp);
                     String snapshotJson = coordinator.writeJson(working);
                     coordinator.ensureWithinWsLimit(cleanOpJson, docId, "WS operation payload");
                     coordinator.ensureWithinWsLimit(snapshotJson, docId, "document snapshot");
@@ -89,7 +90,8 @@ public class DocWsSyncService {
                             docId, snapshotJson, List.of(cleanOpJson), "ws:" + sessionId, "ws"
                     );
                     coordinator.cacheDoc(docId, working, newRev);
-                    pending = new PendingBroadcast(docId, sessionId, List.of(cleanOpJson), null, null);
+                    String excludeSessionId = isAuthoritativeReorderDivergent(msg, authoritativeOp) ? null : sessionId;
+                    pending = new PendingBroadcast(docId, excludeSessionId, List.of(cleanOpJson), null, null);
                 }
             }
         } finally {
@@ -100,6 +102,11 @@ public class DocWsSyncService {
 
     public void evictCachedState(String docId) {
         coordinator.evictCachedState(docId);
+    }
+
+    private boolean isAuthoritativeReorderDivergent(JsonNode incoming, ObjectNode authoritative) {
+        return "REORDER_COLUMNS".equals(authoritative.path("op").asText(""))
+                && !authoritative.path("orderedKeys").equals(incoming.path("orderedKeys"));
     }
 
     private String buildSyncFullJson(ObjectNode state) {
