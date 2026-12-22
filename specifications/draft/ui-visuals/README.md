@@ -3,26 +3,27 @@
 | Field | Value |
 | :--- | :--- |
 | **Specification ID** | `SPEC-UI-VIS-001` |
-| **Version** | `0.1.0-draft` |
-| **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
-| **Date** | `2026-12-19` |
+| **Version** | `1.0.0-draft` |
+| **Status** | **Draft — Ready for Review & Sign-Off** |
+| **Date** | `2026-12-21` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-TVM-001`](../table-view-model/README.md) (Draft — Grooming) |
+| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#3` (after `SPEC-UI-THEME-001` and `SPEC-TVM-001`).** |
 
-> [!WARNING]
-> **Draft — Grooming Only:** This specification is an early grooming draft to align on UX, motion behavior, presence signals, and open design questions. Requirements, payload shapes, and defaults are **not finalized** and **no application source code should be modified** until sign-off.
+> [!NOTE]
+> **Ready for Review & Sign-Off (`1.0.0-draft`):** All 9 grooming decisions (`D1`–`D9`) are resolved and all wire, MCP tool, persistence, and UI contracts are frozen awaiting implementation sign-off. No application source code is modified until sign-off.
 
 ---
 
 ## Executive Summary
 
-Today, the Yggdrasil SPA (`src/main/resources/static/index.html`) rebuilds the entire `<tbody>` via `tbody.innerHTML = ''` on every state change, renders only basic static sky-blue cursor highlights for human WebSocket peers, and provides **no visual presence** when an MCP AI agent reads or mutates cells over `/mcp`.
+Today, the Yggdrasil SPA (`src/main/resources/static/index.html`) rebuilds the entire `<tbody>` via `tbody.innerHTML = ''` on every state change (`index.html:4838`, `5054`), renders only single-color static peer cursor highlights (`--peer-default` / `--peer-ring`, `index.html:1380–1391`), leaves `flushPendingRemoteRenders()` dropping deferred grid renders (`index.html:5778–5786`), and provides **no visual presence** when an MCP AI agent reads or mutates cells over `/mcp`.
 
-This draft specification explores bringing polished, purposeful motion and unified live presence to Yggdrasil:
-1. **Unified Human & MCP Cursor Presence** — distinct per-user colors/labels for human collaborators, plus a clearly differentiated, TTL-expiring **synthetic MCP cursor** showing which cell an AI agent is actively targeting (and optionally which tool/action it ran).
-2. **Sheet-Tab Presence Indicators** — subtle activity dots on non-active sheet tabs when humans or MCP agents are working there.
-3. **Purposeful Motion & Transitions** — smooth row insert/delete, branch expand/collapse, FLIP reorder/reparent motion, and actor-tinted remote cell edit flashes—powered by lightweight keyed DOM reconciliation in vanilla JS with zero frontend framework rewrite.
-4. **Accessibility & Performance Guardrails** — full respect for `prefers-reduced-motion: reduce`, an optional user toggle, and automatic throttling on large sheets or `batch_mutate` bursts.
+This specification defines the frozen v1 contract for polished, purposeful motion and unified live human–AI presence in Yggdrasil:
+
+1. **Unified Human & MCP Cursor Presence (`D1`–`D3`, `D7`):** Deterministic 8-color theme-aware CSS token palette (`--peer-palette-0`..`--peer-palette-7` and matching `-fg` tokens) for human peers, a top-bar clickable human alias chip (`localStorage['yggdrasil.ui.displayName']`), a session-scoped MCP **`set_alias`** tool (`McpAliasRegistry`, updating both live presence and `doc_ops.actor`), and a dedicated violet MCP cursor (`--mcp-accent` / `--mcp-accent-soft`, `✦ <actor> · <action>`) covering all 15 mutating tools (`4000 ms` TTL) and sheet-scoped read tools `get_sheet` / `search_nodes` (`2500 ms` TTL, softer dashed `"viewing"` style), each fading out over `300 ms`.
+2. **Sheet-Tab & Hidden-Row Presence (`US-VIS-04`, `EC-VIS-04`):** Subtle activity dots on inactive sheet tabs for humans and MCP agents, plus non-intrusive hidden-row feedback (pulsing indicator on the nearest visible collapsed ancestor, or footer status pill when hidden by an active filter).
+3. **Purposeful Motion & Keyed Reconciliation (`D4`, `D5`, `D8`):** Full keyed `<tr data-id="...">` reconciliation in `render()`, row insert/delete transitions, rotating chevron (`0deg` ↔ `90deg`) expand/collapse, WAAPI `FLIP` reorder/reparent motion, broadcast-only op attribution `meta` driving actor-tinted WAAPI cell edit flashes, `rAF`-coalesced `batch_mutate` choreography (simultaneous pulse, skip per-op FLIP when `> 5` ops, summary toast when `>= 3` ops), and Phase 1 fix to `flushPendingRemoteRenders()` (unblocking `SPEC-CDT-001` `EC-CDT-21`).
+4. **Accessibility & Performance Guardrails (`D6`, `D9`):** Respects OS `prefers-reduced-motion: reduce` plus a 3-state Motion control (`System` / `Full` / `Reduced`) in `#viewMenuPopover` (`localStorage['yggdrasil.ui.motion']`, multi-tab synced), and enforces an automatic **`250` visible rows** animation cutoff.
 
 ---
 
@@ -30,11 +31,11 @@ This draft specification explores bringing polished, purposeful motion and unifi
 
 | File | Title | Audience | Summary |
 | :--- | :--- | :--- | :--- |
-| [01-problem-and-business-context.md](01-problem-and-business-context.md) | Problem & Business Context | Product, Design, Engineering | Current-state gaps in `index.html`/`DocService`, architecture diagrams, personas, use cases, and draft success criteria. |
-| [02-user-stories-and-acceptance-criteria.md](02-user-stories-and-acceptance-criteria.md) | User Stories & Acceptance Criteria | Product, Frontend, Backend, QA | 10 draft user stories (`US-VIS-01`–`US-VIS-10`) and proposed backward-compatible ephemeral `CURSOR` payload fields. |
-| [03-explicit-non-goals.md](03-explicit-non-goals.md) | Explicit Non-Goals | Stakeholders, Engineering | 8 explicit draft exclusions (`NG-VIS-01`–`NG-VIS-08`) keeping scope tight and avoiding a framework rewrite. |
-| [04-edge-cases-and-error-handling.md](04-edge-cases-and-error-handling.md) | Edge Cases & Error Handling | Frontend, Backend, QA | 16 draft edge cases (`EC-VIS-01`–`EC-VIS-16`) covering DOM teardown, batch storms, collisions, TTL expiry, `editingCell`, and reduced motion. |
-| [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md) | Technical Constraints & Grooming Decisions | Tech Lead, Product, Frontend, Backend | Codebase delta, zero-build-step constraints, 3-phase draft roadmap, and 9 open grooming decisions (`D1`–`D9`). |
+| [01-problem-and-business-context.md](01-problem-and-business-context.md) | Problem & Business Context | Product, Design, Engineering | Post-`SPEC-UI-THEME-001` / `SPEC-TVM-001` codebase gaps, architecture diagrams, personas, use cases, and measurable success criteria. |
+| [02-user-stories-and-acceptance-criteria.md](02-user-stories-and-acceptance-criteria.md) | User Stories & Acceptance Criteria | Product, Frontend, Backend, QA | Frozen ephemeral `CURSOR`, broadcast-only `meta`, and MCP `set_alias` contracts plus 10 finalized user stories (`US-VIS-01`–`US-VIS-10`). |
+| [03-explicit-non-goals.md](03-explicit-non-goals.md) | Explicit Non-Goals | Stakeholders, Engineering | 8 explicit exclusions (`NG-VIS-01`–`NG-VIS-08`) keeping scope tight and avoiding a framework rewrite. |
+| [04-edge-cases-and-error-handling.md](04-edge-cases-and-error-handling.md) | Edge Cases & Error Handling | Frontend, Backend, QA | Ephemeral degradation contract, canonical `set_alias` error contract (`INVALID_ARGUMENT`), and 18 edge cases (`EC-VIS-01`–`EC-VIS-18`). |
+| [05-technical-constraints-and-decisions.md](05-technical-constraints-and-decisions.md) | Technical Constraints & Decisions | Tech Lead, Product, Frontend, Backend | Codebase delta (including `McpAliasRegistry`, `PresenceMcpTools`, `RowHeightMutationOps`, `DocQueryMcpTools`, and broadcast `meta`), quality gates, 3-phase implementation roadmap, and 9 resolved decisions (`D1`–`D9`). |
 
 ---
 
@@ -42,28 +43,28 @@ This draft specification explores bringing polished, purposeful motion and unifi
 
 | Term | Definition |
 | :--- | :--- |
-| **Keyed DOM Reconciliation** | Updating `<tbody>` by reusing existing `<tr data-id="...">` nodes rather than wiping `tbody.innerHTML = ''`, preserving CSS transitions, scroll position, and element identity. |
-| **FLIP Animation** | *First, Last, Invert, Play* technique: measure a row's position before and after a DOM reorder/reparent, apply an inverse `transform: translateY(...)`, then transition smoothly to `translateY(0)`. |
-| **Synthetic MCP Cursor** | An ephemeral, server-emitted `CURSOR` WebSocket frame generated by `DocService` when an MCP client operates on a document/sheet/node/cell. Never persisted in SQLite `doc_ops` or counted in `revision`. |
-| **Presence TTL** | Time-to-live duration (open decision `D1`) after which an idle synthetic MCP cursor automatically fades out and clears without requiring an explicit disconnect frame. |
-| **Remote Edit Flash** | A brief, non-blocking background highlight pulse applied to a cell when updated by another human peer or an MCP client. |
-| **Reduced Motion** | The OS/browser `prefers-reduced-motion: reduce` media query (and proposed local toolbar preference `D9`) that disables non-essential motion while keeping instant state visibility and static highlights. |
+| **Keyed DOM Reconciliation** | Updating `<tbody>` by reusing existing `<tr data-id="...">` nodes rather than wiping `tbody.innerHTML = ''`, preserving CSS transitions, scroll position, active `editingCell` inputs, and element identity. |
+| **FLIP Animation** | *First, Last, Invert, Play* technique: measure a row's position before and after a DOM reorder/reparent, apply an inverse `transform: translateY(...)`, then transition smoothly via WAAPI to `translateY(0)`. |
+| **Synthetic MCP Cursor** | An ephemeral, server-emitted `CURSOR` WebSocket frame generated via `DocRoomCoordinator` and dispatched through `DocRoomBroadcaster` after lock release when an MCP client runs a mutating tool or sheet-scoped read (`get_sheet`, `search_nodes`). Never persisted in SQLite `doc_ops` or counted in `revision`. |
+| **Presence TTL** | Idle expiry duration after which a synthetic MCP cursor fades out over `300 ms` and clears from `remotePeers` without a disconnect frame: **`4000 ms`** for mutating tools and **`2500 ms`** for read-only `"viewing"` cursors (`D1`). |
+| **Session Alias (`set_alias`)** | Ephemeral display name (1–24 printable non-control chars) stored in browser `localStorage['yggdrasil.ui.displayName']` for humans (top-bar chip) or in the bounded in-memory `McpAliasRegistry` keyed by `McpSyncServerExchange.sessionId()` for MCP sessions (`D7`). MCP aliases update both live presence and `doc_ops.actor` (`mcp:<alias>`). |
+| **Broadcast-Only `meta`** | Optional non-persisted attribution object (`{ clientId, user, source, batchId?, batchSize? }`) attached strictly to live WS broadcast frames (never written to SQLite `doc_ops` or `snapshot_json`) to drive deterministic actor-tinted cell flashes (`US-VIS-08`) and `batch_mutate` choreography (`US-VIS-09`). |
+| **Remote Edit Flash** | A brief (`~750 ms`), non-blocking WAAPI background highlight pulse applied to a cell when updated by another human peer or an MCP client. |
+| **Reduced Motion** | OS `prefers-reduced-motion: reduce` media query combined with the 3-state Motion control (`System` / `Full` / `Reduced`) in `#viewMenuPopover` (`localStorage['yggdrasil.ui.motion']`, reflected on `<html data-motion="full|reduced">`) that disables non-essential motion while keeping static presence legible (`D9`). |
 
 ---
 
-## Draft Traceability Matrix
+## Traceability Matrix
 
-> *Note: Subject to revision during grooming.*
-
-| Story | Summary | Primary Layer | Key Edge Cases | Open Decisions |
-| :--- | :--- | :--- | :--- | :--- |
-| `US-VIS-01` | Distinct human cursor colors, labels & smooth movement | Frontend + WS | `EC-VIS-03`, `EC-VIS-08`, `EC-VIS-10` | `D7` |
-| `US-VIS-02` | Multi-peer cell collision handling | Frontend | `EC-VIS-03`, `EC-VIS-11` | `D2` |
-| `US-VIS-03` | Live MCP / AI agent synthetic cursor with TTL expiry | Backend (`DocService`) + Frontend | `EC-VIS-04`, `EC-VIS-05`, `EC-VIS-06` | `D1`, `D2`, `D3` |
-| `US-VIS-04` | Sheet-tab presence indicators (human + MCP) | Frontend | `EC-VIS-05`, `EC-VIS-06` | `D1`, `D3` |
-| `US-VIS-05` | Row insert & delete animations | Frontend | `EC-VIS-01`, `EC-VIS-09`, `EC-VIS-15` | `D4`, `D6` |
-| `US-VIS-06` | Smooth tree expand/collapse branch transitions | Frontend | `EC-VIS-01`, `EC-VIS-14`, `EC-VIS-15` | `D4`, `D6` |
-| `US-VIS-07` | FLIP reorder & reparent motion | Frontend | `EC-VIS-01`, `EC-VIS-13`, `EC-VIS-15` | `D4`, `D6` |
-| `US-VIS-08` | Actor-tinted remote cell edit highlight flash | Frontend | `EC-VIS-07`, `EC-VIS-12` | `D2`, `D8` |
-| `US-VIS-09` | Graceful `batch_mutate` burst choreography | Backend + Frontend | `EC-VIS-02` | `D5` |
-| `US-VIS-10` | Accessibility (`prefers-reduced-motion`) & throttling | Frontend | `EC-VIS-15`, `EC-VIS-16` | `D6`, `D9` |
+| Story | Summary | Primary Layer / Surface | Contract / Op(s) | Key Edge Cases | Decisions |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `US-VIS-01` | Distinct human cursor colors, top-bar alias chip & smooth glide | Frontend (`index.html`) + WS | Ephemeral `CURSOR` (`source: "ws"`), `yggdrasil.ui.displayName`, `--peer-palette-0..7` | `EC-VIS-03`, `EC-VIS-08`, `EC-VIS-10`, `EC-VIS-17` | `D2`, `D7` |
+| `US-VIS-02` | Multi-peer cell collision handling | Frontend (`index.html`) | Prioritized border + stacked pills (max 2 + `+N` tooltip) | `EC-VIS-03`, `EC-VIS-11` | `D2` |
+| `US-VIS-03` | Live MCP cursor (writes + reads), TTL expiry & `set_alias` | Backend (`DocRoomCoordinator`, mutation/query services, `McpAliasRegistry`, `PresenceMcpTools`, `DocQueryMcpTools`) + Frontend | Ephemeral `CURSOR` (`source: "mcp"`, `4000 ms` write / `2500 ms` `"viewing"`), MCP `set_alias` | `EC-VIS-04`, `EC-VIS-05`, `EC-VIS-06`, `EC-VIS-17`, `EC-VIS-18` | `D1`, `D2`, `D3`, `D7` |
+| `US-VIS-04` | Sheet-tab presence indicators (human + MCP) | Frontend (`index.html`) | Sheet-tab dots from `remotePeers` (pulsing MCP write / steady read) | `EC-VIS-05`, `EC-VIS-06` | `D1`, `D3` |
+| `US-VIS-05` | Row insert & delete animations | Frontend (`index.html`) | Keyed `INSERT_NODE` / `DELETE_NODES` transitions (`<= 250` rows) | `EC-VIS-01`, `EC-VIS-09`, `EC-VIS-15` | `D4`, `D6` |
+| `US-VIS-06` | Smooth tree expand/collapse & rotating chevron | Frontend (`index.html`) | Local expand toggle (`0deg` ↔ `90deg` chevron) + descendant reveal/hide | `EC-VIS-01`, `EC-VIS-14`, `EC-VIS-15` | `D4`, `D6` |
+| `US-VIS-07` | FLIP reorder & reparent motion | Frontend (`index.html`) | Keyed `SWAP_NODES` / `SET_PARENT` / sort WAAPI FLIP (`<= 250` rows) | `EC-VIS-01`, `EC-VIS-13`, `EC-VIS-15` | `D4`, `D6` |
+| `US-VIS-08` | Actor-tinted remote cell edit flash + Phase 1 deferred render fix | Backend (`DocRoomCoordinator`, `DocWsSyncService`) + Frontend (`index.html`) | Broadcast-only `meta` on op frames + WAAPI flash + `flushPendingRemoteRenders()` | `EC-VIS-07`, `EC-VIS-12` | `D2`, `D8` |
+| `US-VIS-09` | Graceful `batch_mutate` burst choreography | Backend (`BatchMutationService`, `DocRoomCoordinator`) + Frontend (`index.html`) | Broadcast `meta.batchId`/`batchSize`, `rAF` coalescing, simultaneous pulse, skip FLIP `> 5`, toast `>= 3` | `EC-VIS-02`, `EC-VIS-16` | `D5` |
+| `US-VIS-10` | Accessibility (3-state Motion control) & `250`-row cutoff | Frontend (`index.html` `#viewMenuPopover`) | `prefers-reduced-motion`, `yggdrasil.ui.motion` (`System`/`Full`/`Reduced`), `> 250` cutoff | `EC-VIS-15`, `EC-VIS-16` | `D6`, `D9` |

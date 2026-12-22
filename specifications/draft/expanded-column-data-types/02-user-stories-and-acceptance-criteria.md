@@ -1,6 +1,6 @@
 # 02 — User Stories & Acceptance Criteria (Draft)
 
-> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D16` in [05-technical-constraints-and-grooming-decisions.md](05-technical-constraints-and-grooming-decisions.md).
+> **Status:** Draft — Grooming (`SPEC-CDT-001`, `0.1.0-draft`). Acceptance criteria describe proposed behavior and depend on resolving open decisions `D1`–`D10`, `D12`, `D13` in [05-technical-constraints-and-decisions.md](05-technical-constraints-and-decisions.md). *(Formerly drafted `US-CDT-13` and `US-CDT-14` moved to [`SPEC-UI-CELL-001`](../cell-presentation/02-user-stories-and-acceptance-criteria.md).)*
 
 ---
 
@@ -29,12 +29,11 @@
 - **Given** a `boolean` column containing `"true"`, `"yes"`, `"1"`, `"false"`, `"no"`, `"0"`, and `""`,
   **When** the user opens the column filter popover,
   **Then** values can optionally be grouped as canonical `True`, `False`, and `(Blanks)` (pending `D10`), and blank cells visually distinguish unset state (`—`) from explicit `false` (fixing `Q3`).
-- **Given** a custom `enum` column (not keyed `status` or `env`) on any existing or newly created document,
-  **When** `badgeStyle` and/or `optionColors` are configured (or default palette applied, pending `D15`),
-  **Then** lozenge/badge styling renders consistently across custom `enum` columns—not only hardcoded `status`/`env` (fixing `Q4`).
 
-#### `US-CDT-02` — Cross-Cutting Column Metadata (`required`, `defaultValue`, `description`, `optionColors`)
-> **As a** sheet owner or AI agent, **I want** optional cross-cutting properties on any column schema, **so that** teams can enforce completeness, pre-fill new rows, document column intent, and color-code enum values.
+> *Cross-reference:* `Q4` (removing hardcoded `status`/`env` badge styling for custom `enum` columns) is covered by [`SPEC-UI-CELL-001`](../cell-presentation/02-user-stories-and-acceptance-criteria.md) `US-CELL-01`.
+
+#### `US-CDT-02` — Cross-Cutting Column Metadata (`required`, `defaultValue`, `description`)
+> **As a** sheet owner or AI agent, **I want** optional cross-cutting data properties on any column schema, **so that** teams can enforce completeness, pre-fill new rows, and document column intent.
 
 - **Given** a column has `required: true`,
   **When** a row has an empty/whitespace-only value in that column,
@@ -45,9 +44,8 @@
 - **Given** a column has `description: "Target production cutover window in UTC"`,
   **When** a user hovers the column header or an MCP client calls `get_document_summary`,
   **Then** the description is surfaced to both humans and AI agents.
-- **Given** an `enum` or `enumSet` column has `optionColors: { "Blocked": "rose", "Active": "emerald" }`,
-  **When** cells render in the browser,
-  **Then** chips/badges use the configured semantic palette tokens without inline hardcoded colors.
+
+> *Cross-reference:* Presentation metadata (`optionColors`, `badgeStyle`, `optionIcons`, `iconDisplay`, and visual-only `viewMask`) is specified in [`SPEC-UI-CELL-001`](../cell-presentation/README.md).
 
 ---
 
@@ -99,12 +97,12 @@
 #### `US-CDT-06` — `enumSet` Multi-Select Column Type
 > **As a** platform engineer, **I want** an `enumSet` column allowing multiple options from a controlled list per cell, **so that** I can tag items with affected services, regions, compliance controls, or blocker categories.
 
-- **Given** a column configured with `type: "enumSet"`, `enumOptions: ["SOC2", "PCI", "HIPAA", "GDPR"]`, optional `minSelections`, `maxSelections`, `allowCustomValues` (`false` default), and `optionColors`,
+- **Given** a column configured with `type: "enumSet"`, `enumOptions: ["SOC2", "PCI", "HIPAA", "GDPR"]`, optional `minSelections`, `maxSelections`, and `allowCustomValues` (`false` default),
   **When** a user double-clicks (or clicks) a cell,
   **Then** a multi-select checkbox popover opens showing all `enumOptions` (with optional inline search when > 8 options), prevents duplicate selections, and commits canonically on Apply/Enter/blur.
 - **Given** a cell holds multiple values (e.g., `["SOC2", "PCI", "HIPAA"]`),
-  **When** rendered in a narrow cell,
-  **Then** it displays colored pill chips in option/selection order and collapses overflow into a `+N` badge with a tooltip listing all selected values.
+  **When** rendered in a narrow single-line cell,
+  **Then** it displays pill chips in option/selection order and collapses overflow into a `+N` badge with a tooltip listing all selected values. *(Custom semantic palette colors/icons are governed by [`SPEC-UI-CELL-001`](../cell-presentation/README.md); multi-line wrapping in tall rows is coordinated with [`SPEC-TVM-001`](../../completed/table-view-model/04-edge-cases-and-error-handling.md) `D8` / `EC-TVM-14`.)*
 - **Given** `minSelections: 1` and `maxSelections: 2`,
   **When** a non-empty cell has 3 selections,
   **Then** validation warns/fails with `"Too many selections (3); max allowed is 2"`.
@@ -136,7 +134,7 @@
   **Then** the cell displays only the formatted numeric percentage label (e.g., `"100%"` / `"75%"`, respecting `decimals`), with no progress bar chrome.
 - **Given** `displayMode` is `"bar-numeric"` *(proposed option)* and a cell holds `"100"` (or `"75"`),
   **When** the cell renders in a standard-width column,
-  **Then** it displays an inline horizontal progress bar (visual fill clamped to `[0%, 100%]`) combined with the formatted numeric percentage label (e.g., inline bar + `"100%"` / `"75%"`).
+  **Then** it displays an inline horizontal progress bar (visual fill clamped to `[0%, 100%]`, consuming `--progress-track` and `--progress-fill` tokens from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md)) combined with the formatted numeric percentage label (e.g., inline bar + `"100%"` / `"75%"`).
 - **Given** either proposed `displayMode` is active,
   **When** cells are persisted, validated, sorted, or exported to CSV,
   **Then** the underlying cell storage (e.g., `"75"`, `"100"`), numeric bounds validation, numeric sorting, and plain-numeric CSV export remain identical regardless of rendering option.
@@ -181,46 +179,14 @@
 > **As an** AI assistant, **I want** `set_column_schema`, `add_column`, `set_cell`, `insert_node`, `batch_mutate`, and `search_nodes` to support all enabled column types cleanly, **so that** I can inspect, filter, and maintain rich sheets without fragile string parsing.
 
 - **Given** `get_document_summary` is called,
-  **Then** every column's `columnSchemas[colKey]` exposes its `type`, type-specific bounds, `required`, `defaultValue`, `description`, and `optionColors` (when applicable).
+  **Then** every column's `columnSchemas[colKey]` exposes its `type`, type-specific bounds, `required`, `defaultValue`, and `description` (plus presentation metadata when `SPEC-UI-CELL-001` is implemented).
 - **Given** `search_nodes` is called with typed filters,
   **Then** it supports exact match plus proposed type-aware operators (e.g., `containsAny`/`containsAll` for `enumSet`; `overlaps`/`onOrAfter`/`onOrBefore` for date/time ranges — pending `D5`/`D6`).
 - **Given** `set_column_schema` is called with invalid type-specific bounds (e.g., `minDateTime > maxDateTime`, `minSelections > maxSelections`, invalid `currencyCode`, unsafe `pattern`, unknown `type`),
   **Then** it rejects with `INVALID_ARGUMENT` without mutating state.
 
-#### `US-CDT-13` — Human-Facing View-Masked Cell Rendering *(Draft / Proposed — Not Accepted; Visual-Only)*
-> **As a** human collaborator sharing my screen or viewing a sheet in a shared room, **I want** optional view-masked cell rendering for a column, **so that** values are visually obscured in the browser UI without changing how data is stored or exposed over MCP.
-
-> [!IMPORTANT]
-> **Strict Scope Boundary:** View-masking is **strictly a human visual rendering feature** in the browser UI. Storage-layer masking/encryption (`NG-CDT-11`) and MCP API masking/redaction (`NG-CDT-12`) are **explicitly excluded non-goals**.
-
-- **Given** a column has a proposed `viewMask` display option configured (candidates, pending `D14`: `"none"` default, `"full"` e.g. `••••••••`, `"last4"` e.g. `••••1234`, or type-aware partial mask e.g. `a***@example.com` for `email`),
-  **When** a non-empty cell renders in view mode,
-  **Then** the browser displays the masked placeholder instead of the raw text.
-- **Given** a cell is blank (`""` or missing),
-  **Then** it renders as visually blank (no mask dots fabricated for empty cells).
-- **Given** a human wants to inspect or edit a masked cell,
-  **When** they use the reveal interaction chosen in `D14` (e.g., per-cell reveal eye toggle, column-level peek toggle, or entering edit mode),
-  **Then** the raw value is temporarily revealed locally without mutating the document or sending any WebSocket/MCP op.
-- **Given** a column has view-masking enabled,
-  **When** data is persisted in SQLite (`documents.snapshot_json`, `doc_ops`), broadcast over WebSocket (`/ws/doc/{docId}`), validated, sorted, or read/written through MCP tools/resources,
-  **Then** the **unmasked canonical values** are preserved and returned unchanged (`NG-CDT-11`, `NG-CDT-12`).
-
-#### `US-CDT-14` — Schema-Driven Enum Lozenges & Cell Icons / Fontmoji *(Draft / Proposed — Not Accepted)*
-> **As a** visual collaborator, **I want** any `enum` or `enumSet` column (including on newly created documents) to support configurable lozenge/badge styling and optional cell icons or fontmoji (e.g., Kafka, Database, API), **so that** I can scan dense inventories at a glance without text fatigue.
-
-- **Given** any `enum` or `enumSet` column on a newly created document or custom sheet (regardless of column key),
-  **When** `badgeStyle` (`"pill"`, `"badge-mono"`, or `"plain"`, pending `D15`) and `optionColors` are configured (using semantic theme palette tokens per `D11`),
-  **Then** the browser renders matching lozenges/badges consistently across all cells—removing the hardcoded `colKey === 'status'` / `'env'` restriction.
-- **Given** an option has a configured icon or fontmoji in `optionIcons` (e.g., `{ "Kafka": "kafka", "Database": "database", "API": "api" }` using a curated self-contained vector icon slug or Unicode fontmoji, pending `D16`),
-  **When** a cell renders in the browser,
-  **Then** it obeys `iconDisplay`:
-  - `"icon-label"` — renders the icon/fontmoji alongside the option label inside the lozenge or cell;
-  - `"icon-only"` — renders the compact icon/fontmoji centered in the cell with `aria-label` and hover tooltip displaying the full canonical label;
-  - `"label-only"` — renders text only (default when no icons are configured).
-- **Given** an existing document has legacy `status` or `env` columns without explicit `badgeStyle`, `optionColors`, or `optionIcons`,
-  **Then** it continues rendering its current pill/mono-badge look without requiring any schema migration (`EC-CDT-25`).
-- **Given** cells are filtered, sorted, searched, exported to CSV, or accessed over MCP,
-  **Then** all operations use the **canonical option text** (e.g., `"Kafka"`, `"Database"`), never rendered SVG markup or HTML (`EC-CDT-26`).
+> [!NOTE]
+> **Split Stories (`US-CDT-13`, `US-CDT-14`):** Human-facing view-masked cell rendering (formerly `US-CDT-13`) and schema-driven enum lozenges & cell icons/fontmoji (formerly `US-CDT-14`) were split into [`SPEC-UI-CELL-001`](../cell-presentation/02-user-stories-and-acceptance-criteria.md) (`US-CELL-01`–`US-CELL-04`) to keep this specification focused on data types, validation parity, and query/export contracts.
 
 ---
 
@@ -230,20 +196,20 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `freeform` | `pattern?`, `maxLength?` *(Tier 2)* | `"Auth token refresh"` | `Auth token refresh` | `localeCompare` |
 | `number` | `minNum?`, `maxNum?`, `integerOnly?` | `"42.5"` | `42.5` | `double` / `BigDecimal` |
-| `enum` | `enumOptions[]`, `badgeStyle?`, `optionColors?`, `optionIcons?`, `iconDisplay?` *(proposed — `D15`, `D16`)* | `"Active"` / `"Kafka"` | Lozenge: `Active` or `[kafka] Kafka` / `[kafka]` | `localeCompare` / custom |
+| `enum` | `enumOptions[]` *(styling props in `SPEC-UI-CELL-001`)* | `"Active"` | `Active` | `localeCompare` / custom |
 | `date` | `minDate?`, `maxDate?` | `"2026-12-19"` | `2026-12-19` | `LocalDate` |
 | `boolean` | *(none)* | `"true"` / `"false"` | `☑ true` | `boolean` (`false < true`) |
 | `dateTime` | `precision?`, `timezoneMode?`, `minDateTime?`, `maxDateTime?` | `"2026-12-19T14:30:00Z"` | `2026-12-19 14:30 UTC` | Epoch ms |
 | `dateRange` | `minDate?`, `maxDate?`, `allowOpenEnded?`, `minDays?`, `maxDays?` | `"2026-03-01/2026-03-14"` | `2026-03-01 → 2026-03-14 · 14d` | `(startDate, endDate)` |
 | `dateTimeRange` | `precision?`, `timezoneMode?`, `minDateTime?`, `maxDateTime?`, `allowOpenEnded?`, `minDurationMinutes?`, `maxDurationMinutes?` | `"2026-12-20T02:00Z/2026-12-20T04:30Z"` | `Dec 20 02:00 – 04:30 UTC · 2h 30m` | `(startInstant, endInstant)` |
-| `enumSet` | `enumOptions[]`, `minSelections?`, `maxSelections?`, `allowCustomValues?`, `badgeStyle?`, `optionColors?`, `optionIcons?`, `iconDisplay?` *(proposed — `D15`, `D16`)* | `"SOC2,PCI"` *(delimiter open in `D4`)* | Pills: `SOC2` `PCI` | Canonical sorted / count / `localeCompare` |
+| `enumSet` | `enumOptions[]`, `minSelections?`, `maxSelections?`, `allowCustomValues?` *(styling props in `SPEC-UI-CELL-001`)* | `"SOC2,PCI"` *(delimiter open in `D4`)* | Pills: `SOC2` `PCI` | Canonical sorted / count / `localeCompare` |
 | `url` *(T2)* | `allowedDomains?` | `"https://example.com/runbook"` | Link: `example.com/runbook` | `localeCompare` |
 | `percentage` *(T2)* | `minNum?` (`"0"`), `maxNum?` (`"100"`), `integerOnly?`, `decimals?`, `displayMode?` (`"numeric"` \| `"bar-numeric"`, *proposed — `D13`*) | `"100"` / `"75"` | `100%` / `75%` *(`numeric`)* or Bar + `100%` / `75%` *(`bar-numeric`)* | `double` |
 | `duration` *(T2)* | `displayUnit?`, `minSeconds?`, `maxSeconds?` | `"PT2H30M"` | `2h 30m` | Elapsed seconds |
 | `currency` *(T2)* | `currencyCode`, `decimals?`, `minNum?`, `maxNum?` | `"1250.50"` | `$1,250.50` | `BigDecimal` |
 | `email` *(T2)* | `allowedDomains?` | `"alice@example.com"` | Link: `alice@example.com` | `localeCompare` |
 
-### Sample Type-Scoped Schemas *(Pending `D9`)*
+### Sample Type-Scoped Schemas *(Pending `D9`; presentation styling examples in [`SPEC-UI-CELL-001`](../cell-presentation/02-user-stories-and-acceptance-criteria.md))*
 
 ```json
 {
@@ -259,19 +225,10 @@
   "compliance": {
     "type": "enumSet",
     "enumOptions": ["SOC2", "PCI", "HIPAA", "GDPR"],
-    "optionColors": { "SOC2": "sky", "PCI": "amber", "HIPAA": "rose", "GDPR": "emerald" },
     "minSelections": 1,
     "maxSelections": 4,
     "allowCustomValues": false,
     "defaultValue": ""
-  },
-  "componentType": {
-    "type": "enum",
-    "enumOptions": ["Kafka", "Database", "API", "Queue"],
-    "badgeStyle": "pill",
-    "iconDisplay": "icon-label",
-    "optionColors": { "Kafka": "amber", "Database": "sky", "API": "emerald", "Queue": "violet" },
-    "optionIcons": { "Kafka": "kafka", "Database": "database", "API": "api", "Queue": "queue" }
   },
   "targetDates": {
     "type": "dateRange",

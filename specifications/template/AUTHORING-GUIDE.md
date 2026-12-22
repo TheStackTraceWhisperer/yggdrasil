@@ -1,6 +1,6 @@
 # Specification Authoring Guide
 
-This guide defines how to create, groom, finalize, and deliver specifications in `/specifications/` using the canonical template established by [`SPEC-MCP-001`](../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-VIS-001`](../draft/ui-visuals/README.md) (Draft), and [`SPEC-TVM-001`](../draft/table-view-model/README.md) (Draft).
+This guide defines how to create, groom, finalize, and deliver specifications in `/specifications/` using the canonical template established by [`SPEC-MCP-001`](../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-VIS-001`](../draft/ui-visuals/README.md) (Draft), and [`SPEC-TVM-001`](../completed/table-view-model/README.md) (Delivered).
 
 ---
 
