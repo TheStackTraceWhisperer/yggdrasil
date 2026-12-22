@@ -24,3 +24,10 @@ target/
 Thumbs.db
 *.swp
 *~
+
+# Personal strategy / mental notes
+mental-notes.md
+
+# Local agent rules & personal k3d deployment config
+AGENTS.md
+k3d/
