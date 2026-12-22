@@ -1,6 +1,6 @@
 # Specification Authoring Guide
 
-This guide defines how to create, groom, finalize, and deliver specifications in `/specifications/` using the canonical template established by [`SPEC-MCP-001`](../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-VIS-001`](../draft/ui-visuals/README.md) (Draft), and [`SPEC-TVM-001`](../completed/table-view-model/README.md) (Delivered).
+This guide defines how to create, groom, finalize, and deliver specifications in `/specifications/` using the canonical template established by [`SPEC-MCP-001`](../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../completed/table-view-model/README.md) (Delivered), and [`SPEC-UI-VIS-001`](../completed/ui-visuals/README.md) (Delivered).
 
 ---
 
@@ -9,8 +9,10 @@ This guide defines how to create, groom, finalize, and deliver specifications in
 ```text
 specifications/
 ├── template/          # Canonical template (do not edit for feature work)
-├── draft/             # Active specifications being groomed or reviewed
+├── draft/             # Active single-tenant product specs being groomed or reviewed
 │   └── <slug>/        # Kebab-case folder containing README.md + 01..05
+├── backlog/           # Enterprise, multi-tenancy, auth & control-plane specs (1 Pod = 1 Tenant boundary)
+│   └── <slug>/        # Kept aligned with active baselines; not active core-app scope
 └── completed/         # Delivered specifications (moved here upon delivery)
     └── <slug>/
 ```
@@ -40,6 +42,7 @@ specifications/
 | **1. Grooming** | `specifications/draft/<slug>/` | `0.1.0-draft` | `Draft — Grooming (Not Finalized / Not Deliverable)` | Early alignment on scope, user stories, edge cases, and open decisions (`[ ]`). Code is **not** modified. |
 | **2. Ready for Sign-Off** | `specifications/draft/<slug>/` | `1.0.0-draft` | `Draft — Ready for Review & Sign-Off` | All decisions resolved (`[x]`), edge cases reviewed, acceptance criteria testable, contracts frozen. |
 | **3. Delivered** | `specifications/completed/<slug>/` | `1.0.0` | `Delivered (YYYY-MM-DD)` | Implementation merged/committed and verified. Folder moved from `draft/` to `completed/`. |
+| **Backlog (Enterprise / Platform)** | `specifications/backlog/<slug>/` | `0.0.1-placeholder` or `0.1.0-draft` | `Backlog — Enterprise / Multi-Tenancy (Not Active Core Scope)` | Multi-tenancy, auth, RBAC, and scaling specs sitting above the `1 Pod = 1 Tenant` core-app boundary. Kept up to date as `draft/` specs ship, without pulling active product engineering off core workflows. |
 
 ---
 

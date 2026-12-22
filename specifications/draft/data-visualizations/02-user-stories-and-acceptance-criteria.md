@@ -57,7 +57,7 @@ Across End States A–E, separating *what* a visualization shows from *where* it
 
 - **Given** a sheet containing at least one `enum`, `boolean`, or `number` column,
   **When** I configure a `stacked-bar`, `bar`, `donut`, or `kpi` visualization with `groupBy` and `aggregation` (`count`, `sum`, `avg`, `min`, `max`),
-  **Then** totals match the underlying node set exactly, blank values are explicitly grouped as `(Blank)` rather than dropped silently, and active ancestor context rows are **not** double-counted (`EC-VIZ-13`).
+  **Then** totals match the underlying node set exactly (aligning with [`SPEC-ROLLUP-001`](../parent-rollups/README.md) aggregation semantics for multi-agent work breakdown health/progress charts and [`SPEC-GATE-001`](../agent-workflow-gates/README.md) approval-state breakdowns), blank values are explicitly grouped as `(Blank)` rather than dropped silently, and active ancestor context rows are **not** double-counted (`EC-VIZ-13`).
 - **Given** a mapped `groupBy` column with very high cardinality (e.g., `freeform` text with hundreds of unique values),
   **When** the chart renders,
   **Then** the chart caps visible series/slices (bucketing the tail into `Other`) and surfaces a cardinality note (`EC-VIZ-06`).
@@ -120,7 +120,7 @@ Across End States A–E, separating *what* a visualization shows from *where* it
 
 - **Given** a rendered visualization,
   **When** I choose `Export → SVG`, `PNG`, `Mermaid`, or `HTML`,
-  **Then** the exported file downloads (or copies to clipboard for Mermaid), renders accurately offline with zero CDN dependencies, escapes special characters in node labels (`EC-VIZ-07`), and matches the active or chosen theme (`EC-VIZ-16`).
+  **Then** the exported file downloads (or copies to clipboard for Mermaid — complementing [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md)'s one-click **"Markdown Lives in Git"** subtree summary export for PRs/repos), renders accurately offline with zero CDN dependencies, escapes special characters in node labels (`EC-VIZ-07`), and matches the active or chosen theme (`EC-VIZ-16`).
 - **Given** a column has `SPEC-UI-CELL-001` visual-only view-masking enabled,
   **When** exporting,
   **Then** the export dialog warns the user and lets them choose masked vs. canonical display per `D10` / `EC-VIZ-18`.
@@ -131,7 +131,7 @@ Across End States A–E, separating *what* a visualization shows from *where* it
 - **Given** any of `slate-dark`, `clean-light`, `high-contrast-dark`, `high-contrast-light`, `warm-paper`, or `midnight` is active,
   **When** a visualization renders or the user switches themes in `View ▾`,
   **Then** series colors, labels, axes, and borders update immediately via `--palette-*` and semantic CSS custom properties with zero unreadable text.
-- **Given** `prefers-reduced-motion: reduce` is enabled (or motion is toggled off per `SPEC-UI-VIS-001`),
+- **Given** `prefers-reduced-motion: reduce` is enabled (or the 3-state Motion control is set to `Reduced` per delivered [`SPEC-UI-VIS-001`](../../completed/ui-visuals/README.md)),
   **When** data updates or branches expand/collapse inside a visual,
   **Then** transitions render instantly without animation.
 

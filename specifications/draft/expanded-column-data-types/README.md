@@ -5,9 +5,9 @@
 | **Specification ID** | `SPEC-CDT-001` |
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
-| **Date** | `2026-12-19` |
+| **Date** | `2026-12-22` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming, split from `SPEC-CDT-001`). **Rollout order: `#4` on UI (backend Phase 1 may run in parallel).** |
+| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../../completed/ui-visuals/README.md) (Delivered, `2026-12-21`), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming, split from `SPEC-CDT-001`), [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (Draft — Grooming), [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (Draft — Grooming), [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md) (Draft — Grooming). **Rollout order: `#4` on UI (next after delivered `#1`–`#3`; backend Phase 1 may run in parallel).** |
 
 > [!WARNING]
 > **Draft — Grooming Only:** This specification is an early grooming draft documenting the existing five column data types and proposing new types (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`, plus Tier-2 domain candidates). Wire encodings, timezone semantics, delimiter/JSON choices, cross-cutting data properties, and Tier-2 prioritization are **not finalized** and **no application source code should be modified** until sign-off. *(Human-only view masking, schema-driven enum lozenges, and cell icons/fontmoji were split into [`SPEC-UI-CELL-001`](../cell-presentation/README.md).)*
@@ -22,8 +22,9 @@ Yggdrasil currently supports five column data types (`freeform`, `number`, `enum
 2. **Existing client/server validation parity bugs** — JS `Date.parse()` silently rolls over impossible dates (e.g., `2026-02-30` → `2026-03-02`), the UI permits empty `enumOptions` while the backend rejects them (`EC-16`), and `boolean` filtering splits un-normalized tokens (`"true"`, `"yes"`, `"1"`). *(Hardcoded `status`/`env` badge styling `Q4` is tracked in [`SPEC-UI-CELL-001`](../cell-presentation/README.md).)*
 3. **Rigid flat schema & scalar-only cell contract** — `columnSchemas[colKey]` always stores every property for all types, and `CellValueNormalizer.normalize` (invoked via `SheetSchemaValidator.normalizeCellValue`, `EC-14`) rejects JSON arrays/objects.
 4. **No cross-cutting data metadata** — there is no `required` flag, `defaultValue`, or column `description` (useful both as UI tooltip and AI agent context).
+5. **No schema-enforced conciseness ("anti-essay" constraints) for Multiplayer Agent Command Center workflows** — without `maxLength` bounds on freeform/summary text, typed `url` / `artifact_link` evidence links, and bounded `percentage` / `confidence` numeric fields, AI agents default to writing verbose prose instead of compact state and evidence, eroding the structured advantage over markdown files (`PLAN.md`, `GAP_ANALYSIS.md`, `PROGRESS.md`).
 
-This draft specification inventories **every existing column type, property, and behavior**, defines a **Tier-1 core expansion** (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`), proposes **Tier-2 high-value domain candidates** (`url`, `percentage`, `duration`, `currency`, `email`, plus optional `freeform` `pattern`/`maxLength`), and captures **12 open grooming decisions (`D1`–`D10`, `D12`, `D13`)** required before implementation. Human-only view masking (formerly `US-CDT-13`), schema-driven enum lozenges (`Q4`), and self-contained cell icons/fontmoji (formerly `US-CDT-14`) were split into [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (`D1`–`D5`, moved from `D11` and `D14`–`D16`).
+This draft specification inventories **every existing column type, property, and behavior**, defines a **Tier-1 core expansion** (`dateTime`, `dateRange`, `dateTimeRange`, `enumSet`), proposes **Tier-2 high-value domain & agent-command-center candidates** (`url` / `artifact_link`, `percentage` / `confidence`, `duration`, `currency`, `email`, plus `freeform` `maxLength`/`pattern` anti-essay constraints), and captures **12 open grooming decisions (`D1`–`D10`, `D12`, `D13`)** required before implementation. It also aligns upstream with [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (parent-level rollups consuming typed columns), [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (approval/claim metadata), and [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md) ("Agent Plan" templates & canonical Markdown/PR export). Human-only view masking (formerly `US-CDT-13`), schema-driven enum lozenges (`Q4`), and self-contained cell icons/fontmoji (formerly `US-CDT-14`) were split into [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (`D1`–`D5`, moved from `D11` and `D14`–`D16`).
 
 ---
 
@@ -58,7 +59,7 @@ This draft specification inventories **every existing column type, property, and
 
 | Type Key | Tier | Header Badge | Status | Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| `freeform` | Existing | *(none)* | Implemented | Unconstrained text (default). Optional `pattern`/`maxLength` proposed in Tier 2. |
+| `freeform` | Existing | *(none)* | Implemented | Unconstrained text (default). Optional `maxLength` (key anti-essay conciseness guard for `summary`/`blocker`/`notes`) and `pattern` proposed in Tier 2 (`D8`, `D12`). |
 | `number` | Existing | `num` | Implemented | Finite decimal or integer with optional `minNum`/`maxNum`/`integerOnly`. |
 | `enum` | Existing | `enum` | Implemented | Single-select from `enumOptions[]`; presentation styling (`badgeStyle`, `optionColors`, `optionIcons`) moved to [`SPEC-UI-CELL-001`](../cell-presentation/README.md). |
 | `date` | Existing | `date` | Implemented | ISO calendar date `YYYY-MM-DD` with optional `minDate`/`maxDate`. |
@@ -67,10 +68,10 @@ This draft specification inventories **every existing column type, property, and
 | `dateRange` | **Tier 1** | `d-rng` | Proposed | Calendar date span (`start <= end`), optional `allowOpenEnded` (`D3`), duration bounds, overlap/contains filtering. |
 | `dateTimeRange` | **Tier 1** | `dt-rng` | Proposed | Timestamp span (`start <= end` by instant), timezone policy (`D2`), optional `allowOpenEnded` (`D3`), human duration display. |
 | `enumSet` | **Tier 1** | `set` | Proposed | Multi-select tags from `enumOptions[]` with min/max selection bounds, multi-pill chips (`+N` overflow), and tokenized OR/AND filtering (`D5`); custom lozenge colors/icons moved to [`SPEC-UI-CELL-001`](../cell-presentation/README.md). |
-| `url` | Tier 2 | `url` | Candidate (`D8`) | Safe `http://`/`https://` URL (blocks `javascript:`/`data:`), optional `allowedDomains`, clickable external link. |
-| `percentage` | Tier 2 | `%` | Candidate (`D8`, `D13`) | Bounded numeric (default `0`–`100`), optional `integerOnly`; proposed `displayMode` options (draft/not accepted): numeric (`"100%"`) or combined progress bar + numeric (`"100%"`). |
-| `duration` | Tier 2 | `dur` | Candidate (`D8`) | Elapsed/effort duration (e.g., `2h 30m`, `3d`, ISO `PT2H30M`) with canonical numeric sort. |
-| `currency` | Tier 2 | `curr` | Candidate (`D8`) | Monetary amount with `currencyCode` (ISO-4217), `decimals`, `minNum`/`maxNum`, formatted display & numeric sort. |
+| `url` | Tier 2 *(Command Center)* | `url` | Candidate (`D8`) | Safe `http://`/`https://` URL (blocks `javascript:`/`data:`), optional `allowedDomains`, clickable external link — first-class for `artifact_link` evidence (PRs, commits, runbooks, dashboards). |
+| `percentage` | Tier 2 *(Command Center)* | `%` | Candidate (`D8`, `D13`) | Bounded numeric (default `0`–`100`), optional `integerOnly`; fits both completion % and agent `confidence` scores and feeds [`SPEC-ROLLUP-001`](../parent-rollups/README.md); proposed `displayMode` options (draft/not accepted): numeric (`"100%"`) or combined progress bar + numeric (`"100%"`). |
+| `duration` | Tier 2 | `dur` | Candidate (`D8`) | Elapsed/effort duration (e.g., `2h 30m`, `3d`, ISO `PT2H30M`) with canonical numeric sort; feeds [`SPEC-ROLLUP-001`](../parent-rollups/README.md) totals. |
+| `currency` | Tier 2 | `curr` | Candidate (`D8`) | Monetary amount with `currencyCode` (ISO-4217), `decimals`, `minNum`/`maxNum`, formatted display & numeric sort; feeds [`SPEC-ROLLUP-001`](../parent-rollups/README.md) sums. |
 | `email` | Tier 2 | `mail` | Candidate (`D8`) | Email address validation with optional `allowedDomains` and clickable `mailto:` link. |
 
 ---

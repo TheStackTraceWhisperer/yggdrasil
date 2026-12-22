@@ -12,7 +12,7 @@
 - **Performance:** Switching themes mutates only `html[data-theme]` (pure CSS variable cascade) — never triggers `render()` or full DOM reconstruction.
 - **Rollout Sequence & Cross-Spec Interoperability (`#1` foundational layer):**
   - [`SPEC-TVM-001`](../table-view-model/README.md) (`#2`) consumes `--resize-handle-hover` and `--drop-indicator`, and places uniform Row Density controls inside this spec's shared toolbar **View** menu (`D9`).
-  - [`SPEC-UI-VIS-001`](../../draft/ui-visuals/README.md) (`#3`) consumes `--peer-default`, `--mcp-accent`, `--mcp-accent-soft`, respects `prefers-reduced-motion`, and places its optional Reduce Motion toggle inside the shared **View** menu (`D9`).
+  - [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (`#3`) consumes `--peer-default`, `--mcp-accent`, `--mcp-accent-soft`, respects `prefers-reduced-motion`, and places its optional Reduce Motion toggle inside the shared **View** menu (`D9`).
   - [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (`#4`) consumes `--progress-track`, `--progress-fill`, `--link-fg`, and `--link-fg-hover`.
   - [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (`#5`) consumes `--palette-{emerald,sky,amber,rose,accent,violet,slate}-{fg,bg,border}` and relies on `currentColor` for inline SVG icons.
 

@@ -45,7 +45,7 @@ Presentation fields attach optionally to `sheet.columnSchemas[colKey]` (or brows
 
 - **Given** any `enum` or `enumSet` column on a newly created document or custom sheet (regardless of column key),
   **When** `badgeStyle` (`"pill"`, `"badge-mono"`, or `"plain"`, pending `D2`) and `optionColors` are configured (using semantic theme palette tokens per `D1`),
-  **Then** the browser renders matching lozenges/badges consistently across all cells — removing the hardcoded `status` / `env` key restriction (`index.html:2744–2758, 2953–2970`).
+  **Then** the browser renders matching lozenges/badges consistently across all cells — removing the hardcoded `status` / `env` key restriction (`index.html:5254–5272, 5900–5920`). This same lozenge renderer can be reused by [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (approval-gate and multi-agent claim badges) and [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (collapsed parent status-summary chips paired with `--progress-track` / `--progress-fill` progress bars).
 - **Given** an existing document has legacy `status` or `env` columns without explicit `badgeStyle` or `optionColors`,
   **Then** it continues rendering its current pill / mono-badge appearance automatically without requiring any schema migration (`EC-CELL-01`).
 - **Given** `status` or `env` is changed to `type: "freeform"`,
@@ -122,7 +122,7 @@ Presentation fields attach optionally to `sheet.columnSchemas[colKey]` (or brows
 
 | Control / Gesture | Location | Keyboard Alternative | Persisted Scope |
 | :--- | :--- | :--- | :--- |
-| **Badge Style & Option Color Picker** | Column Type & Bounds popover (`index.html:1522–1570`) | Standard `<select>` / buttons | Shared (`SET_SCHEMA` / `SYNC_COLUMNS`) |
+| **Badge Style & Option Color Picker** | Column Type & Bounds popover (`index.html:3386–3434`) | Standard `<select>` / buttons | Shared (`SET_SCHEMA` / `SYNC_COLUMNS`) |
 | **Searchable Icon / Fontmoji Picker** | Next to each option row in Column Schema popover *(pending `D3`)* | `Tab`, `Arrow`, `Enter`, `Escape` | Shared (`SET_SCHEMA` / `SYNC_COLUMNS`) |
 | **View Mask Selector & Disclaimer** | Column Schema popover or View menu *(pending `D5`)* | Standard `<select>` / checkbox | TBD (`D5`) |
 | **Local Peek / Reveal Toggle** | Masked cell / column header *(pending `D4`)* | `Enter` / `Space` or edit mode | Ephemeral (browser memory only) |

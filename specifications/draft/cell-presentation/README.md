@@ -5,9 +5,9 @@
 | **Specification ID** | `SPEC-UI-CELL-001` |
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
-| **Date** | `2026-12-19` |
+| **Date** | `2026-12-22` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Draft — Grooming), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming, origin of split). **Rollout order: `#5` (layers onto `SPEC-UI-THEME-001` tokens and `SPEC-CDT-001` `TYPE_REGISTRY`).** |
+| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../../completed/ui-visuals/README.md) (Delivered, `2026-12-21`), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming, origin of split), [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (Draft — Grooming), [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (Draft — Grooming), [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md) (Draft — Grooming). **Rollout order: `#5` (layers onto `SPEC-UI-THEME-001` tokens and `SPEC-CDT-001` `TYPE_REGISTRY`).** |
 
 > [!WARNING]
 > **Draft — Grooming Only:** This specification was split out of [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (formerly `US-CDT-13`, `US-CDT-14`, `NG-CDT-11`–`13`, `EC-CDT-24`–`26`, and `D11`/`D14`–`D16`) to separate visual cell presentation concerns from core data types and validation parity. Palette defaults, icon sources, display modes, and visual masking options are **not finalized** and **no application source code should be modified** until sign-off.
@@ -16,15 +16,15 @@
 
 ## Executive Summary
 
-Yggdrasil currently hardcodes pill/badge styling exclusively for column keys `status` and `env` (`src/main/resources/static/index.html:2744–2758, 2953–2970`), renders every custom `enum` column as plain text, offers no self-contained cell icons or fontmoji for dense architecture inventories, and provides no human-only visual masking for screen-sharing sessions.
+Yggdrasil currently hardcodes pill/badge styling exclusively for column keys `status` and `env` (`src/main/resources/static/index.html:5254–5272, 5900–5920`), renders every custom `enum` column as plain text, offers no self-contained cell icons or fontmoji for dense architecture inventories or agent work breakdowns, and provides no human-only visual masking for screen-sharing sessions.
 
-This draft specification defines three strictly visual, canonical-data-preserving cell presentation capabilities:
+This draft specification defines three strictly visual, canonical-data-preserving cell presentation capabilities that also serve the **Multiplayer Agent Command Center** direction (rapid visual scanning of structured tree state instead of prose walls):
 
-1. **Schema-Driven Enum & `enumSet` Lozenges (`Q4`)** — generalize pill and monospace badge rendering (`badgeStyle`, `optionColors`) onto any `enum`/`enumSet` column using semantic theme tokens from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md), while preserving legacy `status`/`env` fallbacks automatically.
+1. **Schema-Driven Enum & `enumSet` Lozenges (`Q4`)** — generalize pill and monospace badge rendering (`badgeStyle`, `optionColors`) onto any `enum`/`enumSet` column using semantic theme tokens from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md), while preserving legacy `status`/`env` fallbacks automatically. Directly complements [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (parent progress bars using `--progress-track` / `--progress-fill` and status-summary chips) and [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (approval-gate and multi-agent claim badges).
 2. **Self-Contained Cell Icons & Fontmoji** — allow optional per-option curated inline vector icons (e.g., `kafka`, `database`, `api`, `queue`) or Unicode fontmoji (`optionIcons`, `iconDisplay`: `"icon-label"`, `"icon-only"`, `"label-only"`) with zero external CDN requests and zero raw `<svg>` markup stored in documents.
 3. **Human-Only Visual View-Masking** — allow optional browser-side visual masking (`viewMask`: `"none"`, `"full"`, `"last4"`, type-aware partial) for screen-sharing hygiene, **strictly excluding** storage-layer encryption/redaction (`NG-CELL-01`) and MCP API masking (`NG-CELL-02`).
 
-**Core Architectural Decision:** *TBD pending grooming (`D1`–`D5`)* — baseline direction stores allowlisted presentation tokens in `columnSchemas[colKey]` (validated by `SchemaConfigValidator`), consumes `--palette-*` CSS variables and `currentColor` from `SPEC-UI-THEME-001`, and keeps sorting, filtering, search, CSV export, SQLite snapshots, WebSocket frames, and MCP reads/writes strictly on unmasked canonical text values.
+**Core Architectural Decision:** *TBD pending grooming (`D1`–`D5`)* — baseline direction stores allowlisted presentation tokens in `columnSchemas[colKey]` (validated by `SchemaConfigValidator`), consumes `--palette-*` CSS variables and `currentColor` from `SPEC-UI-THEME-001`, and keeps sorting, filtering, search, CSV/Markdown export ([`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md)), SQLite snapshots, WebSocket frames, and MCP reads/writes strictly on unmasked canonical text values.
 
 ---
 

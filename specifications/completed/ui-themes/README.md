@@ -7,7 +7,7 @@
 | **Status** | Delivered (2026-12-21) |
 | **Date** | `2026-12-21` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPAs `index.html` and `documents.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../mcp-integration/README.md) (Delivered), [`SPEC-TVM-001`](../table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../../draft/ui-visuals/README.md) (Draft — Grooming), [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#1` (foundational token layer).** |
+| **Related Specs** | [`SPEC-MCP-001`](../mcp-integration/README.md) (Delivered), [`SPEC-TVM-001`](../table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Delivered), [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#1` (foundational token layer).** |
 
 > [!NOTE]
 > **Delivered (`2026-12-21`):** All phases (`Phases 1–2`) implemented and verified (zero hardcoded colors, WCAG 2.1 AA/AAA contrast audit, live Chrome CDP E2E & multi-tab/offline verification, and `mvn verify` green). These documents serve as the implemented engineering contract.

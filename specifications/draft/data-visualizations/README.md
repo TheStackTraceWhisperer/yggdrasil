@@ -5,9 +5,9 @@
 | **Specification ID** | `SPEC-VIZ-001` |
 | **Version** | `0.1.0-draft` |
 | **Status** | **Draft — Grooming (Not Finalized / Not Deliverable)** |
-| **Date** | `2026-12-21` |
+| **Date** | `2026-12-22` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Draft — Grooming), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming) |
+| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-UI-VIS-001`](../../completed/ui-visuals/README.md) (Delivered, `2026-12-21`), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming), [`SPEC-ROLLUP-001`](../parent-rollups/README.md) (Draft — Grooming), [`SPEC-GATE-001`](../agent-workflow-gates/README.md) (Draft — Grooming), [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md) (Draft — Grooming) |
 
 > [!WARNING]
 > **Draft — Grooming Only:** This specification is an early grooming draft capturing Yggdrasil's current grid-only state and **multiple candidate end states (End States A–E)** for exposing visualizations generated from tree grid data. Exposure topology, rendering engine, persistence model, wire contracts, and defaults are **not finalized** and **no application source code should be modified** until sign-off.
@@ -22,8 +22,8 @@ This grooming specification intentionally leaves the **exposure surface open** w
 
 1. **Declarative Tree-Grid Visualization Model** — define a reusable visualization specification (source selector, visual type, column encodings, filter/depth rules) independent of where the visual is rendered.
 2. **Five Candidate End-State Topologies (`A`–`E`)** — compare typed visualization sheets inside `#sheetsBar`, in-place view/split modes on grid sheets, separate linked visualization documents/routes, portable exportable artifacts/permalinks, and a progressive hybrid architecture.
-3. **Tree-Aware Visualization Catalog** — cover hierarchy/structural views, column rollup & distribution charts, date/range timelines, and deterministic Mermaid diagram interchange.
-4. **Theme, Motion, Presentation & MCP Alignment** — integrate with `SPEC-UI-THEME-001` `--palette-*` tokens, respect `prefers-reduced-motion` (`SPEC-UI-VIS-001`), prepare for richer column types (`SPEC-CDT-001`), account for visual-only masking (`SPEC-UI-CELL-001`), and explore AI/MCP tool and resource parity (`SPEC-MCP-001`).
+3. **Tree-Aware Visualization Catalog & Agent Command Center Synergy** — cover hierarchy/structural views, column rollup & distribution charts (progress/health charts for multi-agent work breakdowns aligning with [`SPEC-ROLLUP-001`](../parent-rollups/README.md) and approval-gate states in [`SPEC-GATE-001`](../agent-workflow-gates/README.md)), date/range timelines, and deterministic Mermaid diagram interchange (reinforcing [`SPEC-EXPORT-001`](../subtree-export-and-templates/README.md)'s one-click **"Markdown Lives in Git"** subtree export bridge).
+4. **Theme, Motion, Presentation & MCP Alignment** — integrate with `SPEC-UI-THEME-001` `--palette-*` tokens (and `--progress-track`/`--progress-fill`), respect the delivered 3-state Motion control & `prefers-reduced-motion` (`SPEC-UI-VIS-001`, Delivered `2026-12-21`), prepare for richer column types (`SPEC-CDT-001`), account for visual-only masking (`SPEC-UI-CELL-001`), and explore AI/MCP tool and resource parity (`SPEC-MCP-001`, currently `22` tools including `set_alias`).
 
 **Core Architectural Decision:** *TBD pending grooming (`D1`–`D10`)* — recommended exploration framing is **End State E (Progressive Hybrid)**: decouple the declarative Visualization Spec from the interactive surface so teams can validate ephemeral previews and portable exports before locking into a long-term persistence and exposure topology.
 

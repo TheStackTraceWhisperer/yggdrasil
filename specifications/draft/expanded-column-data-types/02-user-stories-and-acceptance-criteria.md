@@ -113,19 +113,21 @@
 
 ---
 
-### Epic 4: Tier-2 High-Value Domain Candidates *(Prioritization Open in `D8`)*
+### Epic 4: Tier-2 High-Value Domain & Agent Command Center Candidates *(Prioritization Open in `D8`)*
 
-#### `US-CDT-07` — `url` Column Type *(Tier-2 Candidate)*
-> **As a** collaborator, **I want** a `url` column that validates safe web links and renders them clickable, **so that** I can jump directly to runbooks, PRs, dashboards, and tickets.
+> *Product-direction note:* In the Multiplayer Agent Command Center thesis, `url` (used as `artifact_link`), `percentage` (used for completion or agent `confidence`), and `freeform.maxLength` (conciseness cap on `summary`/`blocker`/`notes`) are highlighted first-class candidates for killing agent markdown sprawl — while keeping final phase prioritization open in **`D8`**.
+
+#### `US-CDT-07` — `url` Column Type (`artifact_link` Candidate) *(Tier-2 Candidate)*
+> **As a** collaborator or reviewing lead, **I want** a `url` column that validates safe web links and renders them clickable, **so that** humans and agents can attach compact evidence links (`artifact_link` to PRs, commits, runbooks, dashboards, and tickets) instead of pasting prose.
 
 - **Given** a column configured with `type: "url"` and optional `allowedDomains[]`,
   **When** a cell holds `"https://github.com/org/repo/pull/42"`,
-  **Then** validation passes, display mode renders an `<a target="_blank" rel="noopener noreferrer">` link (with optional compact host/path label), and `allowedDomains` (if set) validates exact host or subdomain match.
+  **Then** validation passes, display mode renders an `<a target="_blank" rel="noopener noreferrer">` link (with optional compact host/path label, styled with existing `--link-fg` / `--link-fg-hover` theme tokens), and `allowedDomains` (if set) validates exact host or subdomain match.
 - **Given** a cell holds `"javascript:alert(1)"` or `"data:text/html,..."`,
   **Then** validation fails **and** view mode **never** renders an `href` (renders inert plain text instead).
 
-#### `US-CDT-08` — `percentage` Column Type *(Tier-2 Candidate — Draft / Proposed, Not Accepted)*
-> **As a** project lead, **I want** a `percentage` column with selectable rendering options (numeric-only `"100%"` or a combined progress bar + numeric label), **so that** I can either keep columns ultra-compact or scan completion levels visually across a tree.
+#### `US-CDT-08` — `percentage` Column Type (`confidence` / Progress Candidate) *(Tier-2 Candidate — Draft / Proposed, Not Accepted)*
+> **As a** project lead, **I want** a `percentage` column with selectable rendering options (numeric-only `"100%"` or a combined progress bar + numeric label), **so that** I can track completion levels or agent `confidence` scores compactly, feed parent rollups ([`SPEC-ROLLUP-001`](../parent-rollups/README.md)), and scan progress visually across a tree.
 
 > *Draft note:* Both rendering options below are **proposed candidates (not accepted)** pending grooming decisions **`D8`** and **`D13`**.
 
@@ -134,7 +136,7 @@
   **Then** the cell displays only the formatted numeric percentage label (e.g., `"100%"` / `"75%"`, respecting `decimals`), with no progress bar chrome.
 - **Given** `displayMode` is `"bar-numeric"` *(proposed option)* and a cell holds `"100"` (or `"75"`),
   **When** the cell renders in a standard-width column,
-  **Then** it displays an inline horizontal progress bar (visual fill clamped to `[0%, 100%]`, consuming `--progress-track` and `--progress-fill` tokens from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md)) combined with the formatted numeric percentage label (e.g., inline bar + `"100%"` / `"75%"`).
+  **Then** it displays an inline horizontal progress bar (visual fill clamped to `[0%, 100%]`, consuming `--progress-track` and `--progress-fill` tokens already defined across all 6 themes in `index.html` from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md)) combined with the formatted numeric percentage label (e.g., inline bar + `"100%"` / `"75%"`).
 - **Given** either proposed `displayMode` is active,
   **When** cells are persisted, validated, sorted, or exported to CSV,
   **Then** the underlying cell storage (e.g., `"75"`, `"100"`), numeric bounds validation, numeric sorting, and plain-numeric CSV export remain identical regardless of rendering option.
@@ -149,15 +151,15 @@
   **When** a user enters `"1250.5"`,
   **Then** it stores numeric decimal string `"1250.50"` (avoiding floating-point drift via `BigDecimal` server-side), displays `"$1,250.50"`, and sorts numerically.
 
-#### `US-CDT-10` — `email` & `freeform` Constraint Candidates *(Tier-2 Candidates)*
-> **As a** sheet owner, **I want** optional `email` validation and optional `freeform` `pattern`/`maxLength` rules, **so that** structured text fields (like Jira keys `PROJ-123` or owner emails) stay clean.
+#### `US-CDT-10` — `email` & `freeform` Anti-Essay Constraint Candidates *(Tier-2 Candidates)*
+> **As a** sheet owner or command-center lead, **I want** optional `email` validation and optional `freeform` `maxLength`/`pattern` rules, **so that** structured text fields (like Jira keys `PROJ-123` or owner emails) stay clean and agent `summary`/`blocker` cells stay concise instead of turning into essays.
 
 - **Given** an `email` column (optional `allowedDomains[]`),
   **When** a valid address is stored,
   **Then** it renders as a safe `mailto:` link (if valid) and validates domain constraints.
-- **Given** a `freeform` column with optional `maxLength` and/or `pattern` (safe regex subset per `D12`),
+- **Given** a `freeform` column with optional `maxLength` (e.g., `160` or `280` chars for concise `summary`/`blocker` notes) and/or `pattern` (safe regex subset per `D12`),
   **When** a value exceeds `maxLength` or fails `pattern`,
-  **Then** validation warns in UI / fails strict MCP writes with a clear message (optionally showing `patternHint`).
+  **Then** validation warns in UI / fails strict MCP writes with a clear message (reporting actual vs. max length or optional `patternHint`), nudging agents to record concise state rather than prose walls.
 
 ---
 

@@ -24,7 +24,7 @@ Yggdrasil's data model supports flexible hierarchical sheets with dynamic column
 - **Widths (`index.html:337–342, 2628–2629`):** `th.style.width` reads `col.width` directly, mixing `%` (default columns) and `px` (added columns, `'150px'`). `SYNC_COLUMNS` and MCP `update_column` already persist `width` server-side.
 - **Row Heights (`index.html:441–450`):** Fixed `36px` everywhere; single-line ellipsis truncation only. No uniform density property and no per-row height map.
 - **Backend Engine & MCP (`DocRoomEngine.java`, `SheetColumnOpApplier.java`, `ColumnMutationOps.java`, `ColumnMcpTools.java`):** `SheetColumnOpApplier.applySyncColumns` already replaces the ordered `columns[]` array (stripping `hidden`), which naturally accommodates column reordering and deletion.
-- **Cross-Spec Coordination:** Consumes `--resize-handle-hover` and `--drop-indicator` tokens and places uniform Row Density inside the shared toolbar **View** menu from [`SPEC-UI-THEME-001`](../ui-themes/README.md) (`D9`); settles `border-collapse` (`collapse` vs. `separate; border-spacing: 0`) together with [`SPEC-UI-VIS-001`](../../draft/ui-visuals/README.md) (`EC-VIS-14`).
+- **Cross-Spec Coordination:** Consumes `--resize-handle-hover` and `--drop-indicator` tokens and places uniform Row Density inside the shared toolbar **View** menu from [`SPEC-UI-THEME-001`](../ui-themes/README.md) (`D9`); settles `border-collapse` (`collapse` vs. `separate; border-spacing: 0`) together with [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (`EC-VIS-14`).
 
 ### Model Comparison
 

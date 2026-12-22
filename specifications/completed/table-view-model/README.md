@@ -7,7 +7,7 @@
 | **Status** | Delivered (2026-12-21) |
 | **Date** | `2026-12-21` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../ui-themes/README.md) (Delivered), [`SPEC-UI-VIS-001`](../../draft/ui-visuals/README.md) (Draft — Grooming), [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#2` (after `SPEC-UI-THEME-001`, before `SPEC-UI-VIS-001`).** |
+| **Related Specs** | [`SPEC-MCP-001`](../mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../ui-themes/README.md) (Delivered), [`SPEC-UI-VIS-001`](../ui-visuals/README.md) (Delivered), [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#2` (after `SPEC-UI-THEME-001`, before `SPEC-UI-VIS-001`).** |
 
 > [!NOTE]
 > **Delivered (`2026-12-21`):** All phases (`Phases 1–3`) implemented and verified (`mvn verify` with ErrorProne/NullAway, SpotBugs, PMD/CPD, ArchUnit, JaCoCo, 36 unit + 7 IT tests, and live Chrome CDP + MCP E2E verification). These documents serve as the implemented engineering contract.
