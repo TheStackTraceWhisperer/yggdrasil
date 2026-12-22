@@ -63,7 +63,7 @@ public class DocLifecycleMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(sheetOps.addSheet(docId, name, templateSheetId, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(sheetOps.addSheet(docId, name, templateSheetId, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -82,7 +82,7 @@ public class DocLifecycleMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(sheetOps.renameSheet(docId, sheetId, name, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(sheetOps.renameSheet(docId, sheetId, name, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -100,7 +100,7 @@ public class DocLifecycleMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(sheetOps.deleteSheet(docId, sheetId, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(sheetOps.deleteSheet(docId, sheetId, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }

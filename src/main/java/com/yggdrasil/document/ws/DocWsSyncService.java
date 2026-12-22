@@ -4,7 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
+import com.yggdrasil.document.model.presence.BroadcastMeta;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.persistence.SqliteDocStore;
+import com.yggdrasil.document.presence.PresenceFrameFactory;
 import com.yggdrasil.document.state.DocRoomCoordinator;
 import com.yggdrasil.document.state.DocRoomCoordinator.CachedDoc;
 import com.yggdrasil.document.state.DocRoomCoordinator.PendingBroadcast;
@@ -23,17 +26,20 @@ public class DocWsSyncService {
     private final SqliteDocStore store;
     private final DocRoomEngine engine;
     private final ObjectMapper mapper;
+    private final PresenceFrameFactory presenceFrames;
 
     public DocWsSyncService(
             DocRoomCoordinator coordinator,
             SqliteDocStore store,
             DocRoomEngine engine,
-            ObjectMapper mapper
+            ObjectMapper mapper,
+            PresenceFrameFactory presenceFrames
     ) {
         this.coordinator = coordinator;
         this.store = store;
         this.engine = engine;
         this.mapper = mapper;
+        this.presenceFrames = presenceFrames;
     }
 
     public Optional<ObjectNode> getSnapshotForWsInit(String docId) {
@@ -72,7 +78,7 @@ public class DocWsSyncService {
         coordinator.dispatchBroadcast(pending);
     }
 
-    public void handleWsOperation(String docId, String sessionId, JsonNode msg) {
+    public void handleWsOperation(String docId, String sessionId, PresenceActor actor, JsonNode msg) {
         PendingBroadcast pending = null;
         ReentrantLock lock = coordinator.lockFor(docId);
         lock.lock();
@@ -87,11 +93,14 @@ public class DocWsSyncService {
                     coordinator.ensureWithinWsLimit(cleanOpJson, docId, "WS operation payload");
                     coordinator.ensureWithinWsLimit(snapshotJson, docId, "document snapshot");
                     long newRev = store.saveSnapshotAndAppendOps(
-                            docId, snapshotJson, List.of(cleanOpJson), "ws:" + sessionId, "ws"
+                            docId, snapshotJson, List.of(cleanOpJson), actor.auditActor(), "ws"
                     );
                     coordinator.cacheDoc(docId, working, newRev);
                     String excludeSessionId = isAuthoritativeReorderDivergent(msg, authoritativeOp) ? null : sessionId;
-                    pending = new PendingBroadcast(docId, excludeSessionId, List.of(cleanOpJson), null, null);
+                    List<String> broadcastPayloads = presenceFrames.enrichBroadcastPayloads(
+                            List.of(cleanOpJson), BroadcastMeta.single(actor)
+                    );
+                    pending = new PendingBroadcast(docId, excludeSessionId, broadcastPayloads, null, null);
                 }
             }
         } finally {

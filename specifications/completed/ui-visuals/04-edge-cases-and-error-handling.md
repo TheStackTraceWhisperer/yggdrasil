@@ -1,6 +1,6 @@
 # 04 — Edge Cases & Error Handling
 
-> **Status:** Draft — Ready for Review & Sign-Off (`SPEC-UI-VIS-001`, `1.0.0-draft`). All error contracts and edge cases are frozen awaiting implementation sign-off.
+> **Status:** Delivered (`2026-12-21`) (`SPEC-UI-VIS-001`, `1.0.0`). All error contracts and edge cases verified in automated and browser E2E tests.
 
 ---
 

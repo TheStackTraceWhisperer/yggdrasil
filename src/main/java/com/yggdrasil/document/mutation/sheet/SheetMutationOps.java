@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.model.batch.BatchContext;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.persistence.SqliteDocStore;
@@ -99,17 +100,17 @@ public class SheetMutationOps {
         return result;
     }
 
-    public ServiceResult addSheet(String docId, String name, @Nullable String templateSheetId, @Nullable Long expectedRevision, String actor) {
+    public ServiceResult addSheet(String docId, String name, @Nullable String templateSheetId, @Nullable Long expectedRevision, PresenceActor actor) {
         return coordinator.executeSingleMutation(docId, "add_sheet", expectedRevision, actor,
                 doc -> applyAddSheet(doc, docId, name, templateSheetId, BatchContext.empty()));
     }
 
-    public ServiceResult renameSheet(String docId, String sheetId, String name, @Nullable Long expectedRevision, String actor) {
+    public ServiceResult renameSheet(String docId, String sheetId, String name, @Nullable Long expectedRevision, PresenceActor actor) {
         return coordinator.executeSingleMutation(docId, "rename_sheet", expectedRevision, actor,
                 doc -> applyRenameSheet(doc, docId, sheetId, name, BatchContext.empty()));
     }
 
-    public ServiceResult deleteSheet(String docId, String sheetId, @Nullable Long expectedRevision, String actor) {
+    public ServiceResult deleteSheet(String docId, String sheetId, @Nullable Long expectedRevision, PresenceActor actor) {
         return coordinator.executeSingleMutation(docId, "delete_sheet", expectedRevision, actor,
                 doc -> applyDeleteSheet(doc, docId, sheetId, BatchContext.empty()));
     }

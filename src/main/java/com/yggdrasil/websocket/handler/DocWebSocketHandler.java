@@ -3,10 +3,12 @@ package com.yggdrasil.websocket.handler;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.ws.DocWsSyncService;
 import com.yggdrasil.error.exception.CorruptDocumentException;
 import com.yggdrasil.error.exception.DocServiceException;
 import com.yggdrasil.websocket.broadcast.DocRoomBroadcaster;
+import com.yggdrasil.websocket.presence.WsSessionPresenceRegistry;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,11 +33,13 @@ public class DocWebSocketHandler extends TextWebSocketHandler implements DocRoom
 
     private final DocWsSyncService wsSyncService;
     private final ObjectMapper mapper;
+    private final WsSessionPresenceRegistry wsPresence;
     private final ConcurrentHashMap<String, Map<String, WebSocketSession>> rooms = new ConcurrentHashMap<>();
 
-    public DocWebSocketHandler(DocWsSyncService wsSyncService, ObjectMapper mapper) {
+    public DocWebSocketHandler(DocWsSyncService wsSyncService, ObjectMapper mapper, WsSessionPresenceRegistry wsPresence) {
         this.wsSyncService = wsSyncService;
         this.mapper = mapper;
+        this.wsPresence = wsPresence;
     }
 
     @Override
@@ -76,7 +80,11 @@ public class DocWebSocketHandler extends TextWebSocketHandler implements DocRoom
         String op = json.path("op").asText("");
 
         if ("CURSOR".equals(op) && json instanceof ObjectNode cursorMsg) {
+            String rawUser = cursorMsg.hasNonNull("user") ? cursorMsg.get("user").asText(null) : null;
+            String cleanUser = wsPresence.recordCursorUser(rawSession.getId(), rawUser);
             cursorMsg.put("clientId", rawSession.getId());
+            cursorMsg.put("source", "ws");
+            cursorMsg.put("user", cleanUser);
             broadcastToRoom(docId, rawSession.getId(), mapper.writeValueAsString(cursorMsg));
             return;
         }
@@ -86,7 +94,8 @@ public class DocWebSocketHandler extends TextWebSocketHandler implements DocRoom
                 wsSyncService.handleWsInitSeed(docId, rawSession.getId(), json.get("state"), payload);
                 return;
             }
-            wsSyncService.handleWsOperation(docId, rawSession.getId(), json);
+            PresenceActor actor = PresenceActor.forWs(rawSession.getId(), wsPresence.displayNameFor(rawSession.getId()));
+            wsSyncService.handleWsOperation(docId, rawSession.getId(), actor, json);
         } catch (CorruptDocumentException e) {
             log.error("Refusing WS op={} on corrupt docId={}: {}", op, docId, e.getMessage());
         } catch (DocServiceException e) {
@@ -96,6 +105,7 @@ public class DocWebSocketHandler extends TextWebSocketHandler implements DocRoom
 
     @Override
     public void afterConnectionClosed(WebSocketSession rawSession, CloseStatus status) {
+        wsPresence.remove(rawSession.getId());
         String docId = extractDocId(rawSession);
         Map<String, WebSocketSession> peers = rooms.get(docId);
         if (peers != null) {

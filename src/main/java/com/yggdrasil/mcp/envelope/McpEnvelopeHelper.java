@@ -3,8 +3,11 @@ package com.yggdrasil.mcp.envelope;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yggdrasil.document.model.result.ServiceResult;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.validation.ValidationWarning;
 import com.yggdrasil.error.exception.DocServiceException;
+import com.yggdrasil.mcp.presence.AliasValidator;
+import com.yggdrasil.mcp.presence.McpAliasRegistry;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -23,9 +26,11 @@ import java.util.Map;
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true", matchIfMissing = true)
 public class McpEnvelopeHelper {
     private final ObjectMapper mapper;
+    private final McpAliasRegistry aliasRegistry;
 
-    public McpEnvelopeHelper(ObjectMapper mapper) {
+    public McpEnvelopeHelper(ObjectMapper mapper, McpAliasRegistry aliasRegistry) {
         this.mapper = mapper;
+        this.aliasRegistry = aliasRegistry;
     }
 
     public CallToolResult ok(@Nullable String docId, @Nullable Long revision, Object data, @Nullable List<ValidationWarning> warnings) {
@@ -69,15 +74,29 @@ public class McpEnvelopeHelper {
                 .build();
     }
 
-    public String extractActor(@Nullable McpSyncServerExchange exchange) {
+    public PresenceActor resolveActor(@Nullable McpSyncServerExchange exchange) {
+        String sessionId = exchange == null ? null : exchange.sessionId();
+        String defaultName = extractDefaultClientName(exchange);
+        @Nullable String alias = aliasRegistry.getAlias(sessionId);
+        String displayName = alias != null ? alias : defaultName;
+        String auditActor = AliasValidator.toMcpAuditActor(displayName);
+        String clientId = (sessionId != null && !sessionId.isBlank()) ? "mcp:" + sessionId : auditActor;
+        return PresenceActor.forMcp(clientId, displayName, auditActor);
+    }
+
+    public String extractDefaultClientName(@Nullable McpSyncServerExchange exchange) {
         if (exchange == null) {
-            return "mcp:unknown";
+            return "unknown";
         }
         McpSchema.Implementation clientInfo = exchange.getClientInfo();
         if (clientInfo == null || clientInfo.name() == null || clientInfo.name().isBlank()) {
-            return "mcp:unknown";
+            return "unknown";
         }
-        return "mcp:" + clientInfo.name().trim().replaceAll("\\s+", "_");
+        return clientInfo.name().trim();
+    }
+
+    public String extractActor(@Nullable McpSyncServerExchange exchange) {
+        return resolveActor(exchange).auditActor();
     }
 
     private String toJson(Object value) {

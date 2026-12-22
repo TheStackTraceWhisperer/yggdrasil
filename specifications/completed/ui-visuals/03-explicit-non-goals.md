@@ -1,6 +1,6 @@
 # 03 — Explicit Non-Goals
 
-> **Status:** Draft — Ready for Review & Sign-Off (`SPEC-UI-VIS-001`, `1.0.0-draft`). Scope boundaries are frozen awaiting implementation sign-off.
+> **Status:** Delivered (`2026-12-21`) (`SPEC-UI-VIS-001`, `1.0.0`). Scope boundaries enforced in the delivered implementation.
 
 ---
 

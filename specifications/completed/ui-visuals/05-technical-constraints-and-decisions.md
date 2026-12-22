@@ -1,6 +1,6 @@
 # 05 — Technical Constraints & Decisions
 
-> **Status:** Draft — Ready for Review & Sign-Off (`SPEC-UI-VIS-001`, `1.0.0-draft`). All decisions (`D1`–`D9`) are resolved.
+> **Status:** Delivered (`2026-12-21`) (`SPEC-UI-VIS-001`, `1.0.0`). All decisions (`D1`–`D9`) are resolved and implemented.
 
 ---
 
@@ -8,14 +8,15 @@
 
 - **Zero-Build-Step Frontend:** Keep all UI, CSS token definitions, keyed reconciliation, WAAPI FLIP/flash helpers, top-bar alias chip, and Motion control inside `src/main/resources/static/index.html` using native CSS transitions, WAAPI (`element.animate`), and vanilla JS — no npm, bundler, or framework runtime.
 - **Zero Hardcoded Colors & Theme Integration (`SPEC-UI-THEME-001`):** All 6 themes in `index.html` already define `--peer-default`, `--peer-fg`, `--peer-ring`, `--mcp-accent`, and `--mcp-accent-soft` (lines `115–119`, `234–238`, `353–357`, `472–476`, `591–595`, `710–714`). Add deterministic 8-color human peer token sets (`--peer-palette-0`..`--peer-palette-7` + `--peer-palette-0-fg`..`--peer-palette-7-fg` + soft flash tints) inside each theme block, reserving violet exclusively for MCP (`D2`).
-- **Table Border Model (Already Ready):** `table.tree-table` already uses `border-collapse: separate; border-spacing: 0;` (`index.html:1072`) delivered by [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (`D5`). Measure live cell rects dynamically rather than assuming hardcoded `36px` heights.
+- **Table Border Model (Already Ready):** `table.tree-table` already uses `border-collapse: separate; border-spacing: 0;` (`index.html:1072`) delivered by [`SPEC-TVM-001`](../table-view-model/README.md) (`D5`). Measure live cell rects dynamically rather than assuming hardcoded `36px` heights.
 - **Ephemeral Presence & Broadcast-Only `meta`:** Synthetic MCP `CURSOR` frames and broadcast-only `meta` (`{ clientId, user, source, batchId?, batchSize? }`) must **never** touch `SqliteDocStore`, `doc_ops`, or `documents.version`. Dispatch `CURSOR` frames strictly through `DocRoomBroadcaster` after releasing the striped room lock (`SPEC-MCP-001` `EC-05`).
 - **Bounded Session Alias Registry (`D7`):** Store MCP aliases exclusively in an in-memory bounded `McpAliasRegistry` keyed by `McpSyncServerExchange.sessionId()` (max `1,000` entries, `24h` idle eviction, LRU/oldest eviction at cap). Resolve effective actor via `McpEnvelopeHelper` so both live presence (`CURSOR.user`, `meta.user`) and persisted `doc_ops.actor` (`mcp:<alias>`, fallback `mcp:<clientName>`) stay consistent.
 - **Architecture & Build Quality Gates (`pom.xml`, `ArchitectureTest.java`):** Per `ArchitectureTest.java`, `document.engine`, `document.template`, `document.hierarchy`, and `document.validation` must **not** depend on `mcp`, `websocket`, `web`, or `document.persistence`. Keep `McpAliasRegistry` under `com.yggdrasil.mcp.presence`, `PresenceMcpTools` under `com.yggdrasil.mcp.tool.presence`, and synthetic cursor dispatch inside `DocRoomCoordinator` via `ObjectProvider<DocRoomBroadcaster>`. All backend edits must pass `mvn verify` (Maven Enforcer, **ErrorProne + NullAway** in JSpecify `@NullMarked` mode, **SpotBugs** `effort=Max`/`threshold=Medium`, **PMD + CPD** `minimumTokens=60`, **ArchUnit**, and merged **JaCoCo**).
+- **Delivered Package Breakdown (`2026-12-21`):** Implemented with fine-grained `@NullMarked` packages keeping all classes well under PMD strict (`TooManyMethods <= 18`, `NcssCount <= 45/350`, `CognitiveComplexity <= 15`): `com.yggdrasil.document.model.presence` (`PresenceActor`, `CursorTarget`, `BroadcastMeta`, `AliasTextRules`), `com.yggdrasil.document.presence` (`PresenceFrameFactory`, `PresenceEmitter`), `com.yggdrasil.mcp.presence` (`AliasValidator`, `McpAliasRegistry`), `com.yggdrasil.mcp.tool.presence` (`PresenceMcpTools`), and `com.yggdrasil.websocket.presence` (`WsSessionPresenceRegistry`). Mutation service methods take `PresenceActor` directly (with `SheetMutationOps.createDocument` retaining `String actor`), and `EC-VIS-16` flags `pendingGridRender`/`pendingSheetsRender` while `document.hidden` and flushes them on `visibilitychange`.
 - **Cross-Spec Coexistence (`#3` rollout order):**
-  - [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (`#1`): consume `--peer-*` / `--mcp-accent*` tokens and place the 3-state Motion control (`D9`) inside `#viewMenuPopover` (`index.html:2783–2865`).
-  - [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (`#2`): coordinate with `RowHeightMutationOps`, sparse `rowHeights`, and `border-collapse: separate` (`index.html:1072`).
-  - [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (`#4`): fix `flushPendingRemoteRenders()` (`index.html:5778–5786`) in Phase 1 (`D8`) to unblock range/multi-select popover editors (`EC-CDT-21`).
+  - [`SPEC-UI-THEME-001`](../ui-themes/README.md) (`#1`): consume `--peer-*` / `--mcp-accent*` tokens and place the 3-state Motion control (`D9`) inside `#viewMenuPopover` (`index.html:2783–2865`).
+  - [`SPEC-TVM-001`](../table-view-model/README.md) (`#2`): coordinate with `RowHeightMutationOps`, sparse `rowHeights`, and `border-collapse: separate` (`index.html:1072`).
+  - [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (`#4`): fix `flushPendingRemoteRenders()` (`index.html:5778–5786`) in Phase 1 (`D8`) to unblock range/multi-select popover editors (`EC-CDT-21`).
 - **Backward Compatibility:** Existing `/ws/doc/{docId}` clients safely ignore optional `CURSOR` fields and broadcast-only `meta`. Adding `set_alias` increases registered MCP tools from `21` to `22`.
 
 ---

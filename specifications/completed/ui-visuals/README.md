@@ -3,14 +3,14 @@
 | Field | Value |
 | :--- | :--- |
 | **Specification ID** | `SPEC-UI-VIS-001` |
-| **Version** | `1.0.0-draft` |
-| **Status** | **Draft — Ready for Review & Sign-Off** |
+| **Version** | `1.0.0` |
+| **Status** | Delivered (2026-12-21) |
 | **Date** | `2026-12-21` |
 | **Target Application** | `com.yggdrasil:yggdrasil` (`0.1.0`, Spring Boot `3.4.1`, Java `21`, vanilla SPA `index.html`) |
-| **Related Specs** | [`SPEC-MCP-001`](../../completed/mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (Delivered), [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#3` (after `SPEC-UI-THEME-001` and `SPEC-TVM-001`).** |
+| **Related Specs** | [`SPEC-MCP-001`](../mcp-integration/README.md) (Delivered), [`SPEC-UI-THEME-001`](../ui-themes/README.md) (Delivered), [`SPEC-TVM-001`](../table-view-model/README.md) (Delivered), [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (Draft — Grooming), [`SPEC-UI-CELL-001`](../../draft/cell-presentation/README.md) (Draft — Grooming). **Rollout order: `#3` (after `SPEC-UI-THEME-001` and `SPEC-TVM-001`).** |
 
 > [!NOTE]
-> **Ready for Review & Sign-Off (`1.0.0-draft`):** All 9 grooming decisions (`D1`–`D9`) are resolved and all wire, MCP tool, persistence, and UI contracts are frozen awaiting implementation sign-off. No application source code is modified until sign-off.
+> **Delivered (`2026-12-21`):** All phases (`Phases 1–3`) implemented and verified (`mvn verify` with ErrorProne/NullAway, SpotBugs 0 bugs, PMD strict/CPD, ArchUnit, JaCoCo, 42 unit + 7 IT tests, live k3d rollout, and headless Chrome CDP Check 1 live + Check 2 multi-tab/2-MCP-session E2E with 0 console errors). These documents serve as the implemented engineering contract.
 
 ---
 

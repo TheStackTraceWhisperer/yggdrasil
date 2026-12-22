@@ -28,6 +28,25 @@
       }
       document.documentElement.dataset.theme = resolved;
     })();
+    (function () {
+      var KEY = 'yggdrasil.ui.motion';
+      var pref = 'system';
+      try {
+        var stored = window.localStorage.getItem(KEY);
+        if (stored === 'system' || stored === 'full' || stored === 'reduced') pref = stored;
+      } catch (_) {}
+      var resolved = pref;
+      if (pref === 'system') {
+        var prefersReduced = false;
+        try {
+          if (typeof window.matchMedia === 'function') {
+            prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          }
+        } catch (_) {}
+        resolved = prefersReduced ? 'reduced' : 'full';
+      }
+      document.documentElement.dataset.motion = resolved;
+    })();
   </script>
   <style>
     /* =========================================================================
@@ -116,7 +135,32 @@
       --peer-fg: #ffffff;
       --peer-ring: rgba(56, 189, 248, 0.85);
       --mcp-accent: #a78bfa;
-      --mcp-accent-soft: rgba(167, 139, 250, 0.18);
+      --mcp-fg: #0f172a;
+      --mcp-accent-soft: rgba(167, 139, 250, 0.2);
+      --peer-palette-0: #0369a1;
+      --peer-palette-0-fg: #ffffff;
+      --peer-palette-0-soft: rgba(56, 189, 248, 0.22);
+      --peer-palette-1: #047857;
+      --peer-palette-1-fg: #ffffff;
+      --peer-palette-1-soft: rgba(16, 185, 129, 0.22);
+      --peer-palette-2: #b45309;
+      --peer-palette-2-fg: #ffffff;
+      --peer-palette-2-soft: rgba(245, 158, 11, 0.22);
+      --peer-palette-3: #be123c;
+      --peer-palette-3-fg: #ffffff;
+      --peer-palette-3-soft: rgba(244, 63, 94, 0.22);
+      --peer-palette-4: #0f766e;
+      --peer-palette-4-fg: #ffffff;
+      --peer-palette-4-soft: rgba(20, 184, 166, 0.22);
+      --peer-palette-5: #c2410c;
+      --peer-palette-5-fg: #ffffff;
+      --peer-palette-5-soft: rgba(249, 115, 22, 0.22);
+      --peer-palette-6: #1d4ed8;
+      --peer-palette-6-fg: #ffffff;
+      --peer-palette-6-soft: rgba(59, 130, 246, 0.22);
+      --peer-palette-7: #3f6212;
+      --peer-palette-7-fg: #ffffff;
+      --peer-palette-7-soft: rgba(132, 204, 22, 0.22);
       --resize-handle-hover: #60a5fa;
       --drop-indicator: #38bdf8;
       --progress-track: #263349;
@@ -235,7 +279,32 @@
       --peer-fg: #ffffff;
       --peer-ring: #0284c7;
       --mcp-accent: #6d28d9;
+      --mcp-fg: #ffffff;
       --mcp-accent-soft: #f5f3ff;
+      --peer-palette-0: #0369a1;
+      --peer-palette-0-fg: #ffffff;
+      --peer-palette-0-soft: rgba(3, 105, 161, 0.14);
+      --peer-palette-1: #047857;
+      --peer-palette-1-fg: #ffffff;
+      --peer-palette-1-soft: rgba(4, 120, 87, 0.14);
+      --peer-palette-2: #b45309;
+      --peer-palette-2-fg: #ffffff;
+      --peer-palette-2-soft: rgba(180, 83, 9, 0.14);
+      --peer-palette-3: #be123c;
+      --peer-palette-3-fg: #ffffff;
+      --peer-palette-3-soft: rgba(190, 18, 60, 0.14);
+      --peer-palette-4: #0f766e;
+      --peer-palette-4-fg: #ffffff;
+      --peer-palette-4-soft: rgba(15, 118, 110, 0.14);
+      --peer-palette-5: #c2410c;
+      --peer-palette-5-fg: #ffffff;
+      --peer-palette-5-soft: rgba(194, 65, 12, 0.14);
+      --peer-palette-6: #1d4ed8;
+      --peer-palette-6-fg: #ffffff;
+      --peer-palette-6-soft: rgba(29, 78, 216, 0.14);
+      --peer-palette-7: #3f6212;
+      --peer-palette-7-fg: #ffffff;
+      --peer-palette-7-soft: rgba(63, 98, 18, 0.14);
       --resize-handle-hover: #1d4ed8;
       --drop-indicator: #1d4ed8;
       --progress-track: #e2e8f0;
@@ -354,7 +423,32 @@
       --peer-fg: #000000;
       --peer-ring: #7dd3fc;
       --mcp-accent: #ddd6fe;
+      --mcp-fg: #000000;
       --mcp-accent-soft: #2e1065;
+      --peer-palette-0: #7dd3fc;
+      --peer-palette-0-fg: #000000;
+      --peer-palette-0-soft: rgba(125, 211, 252, 0.25);
+      --peer-palette-1: #6ee7b7;
+      --peer-palette-1-fg: #000000;
+      --peer-palette-1-soft: rgba(110, 231, 183, 0.25);
+      --peer-palette-2: #fde047;
+      --peer-palette-2-fg: #000000;
+      --peer-palette-2-soft: rgba(253, 224, 71, 0.25);
+      --peer-palette-3: #fda4af;
+      --peer-palette-3-fg: #000000;
+      --peer-palette-3-soft: rgba(253, 164, 175, 0.25);
+      --peer-palette-4: #5eead4;
+      --peer-palette-4-fg: #000000;
+      --peer-palette-4-soft: rgba(94, 234, 212, 0.25);
+      --peer-palette-5: #fdba74;
+      --peer-palette-5-fg: #000000;
+      --peer-palette-5-soft: rgba(253, 186, 116, 0.25);
+      --peer-palette-6: #93c5fd;
+      --peer-palette-6-fg: #000000;
+      --peer-palette-6-soft: rgba(147, 197, 253, 0.25);
+      --peer-palette-7: #bef264;
+      --peer-palette-7-fg: #000000;
+      --peer-palette-7-soft: rgba(190, 242, 100, 0.25);
       --resize-handle-hover: #fde047;
       --drop-indicator: #fde047;
       --progress-track: #27272a;
@@ -473,7 +567,32 @@
       --peer-fg: #ffffff;
       --peer-ring: #003ea8;
       --mcp-accent: #4c1d95;
+      --mcp-fg: #ffffff;
       --mcp-accent-soft: #ede9fe;
+      --peer-palette-0: #0c4a6e;
+      --peer-palette-0-fg: #ffffff;
+      --peer-palette-0-soft: rgba(12, 74, 110, 0.16);
+      --peer-palette-1: #065f46;
+      --peer-palette-1-fg: #ffffff;
+      --peer-palette-1-soft: rgba(6, 95, 70, 0.16);
+      --peer-palette-2: #78350f;
+      --peer-palette-2-fg: #ffffff;
+      --peer-palette-2-soft: rgba(120, 53, 15, 0.16);
+      --peer-palette-3: #9f1239;
+      --peer-palette-3-fg: #ffffff;
+      --peer-palette-3-soft: rgba(159, 18, 57, 0.16);
+      --peer-palette-4: #115e59;
+      --peer-palette-4-fg: #ffffff;
+      --peer-palette-4-soft: rgba(17, 94, 89, 0.16);
+      --peer-palette-5: #9a3412;
+      --peer-palette-5-fg: #ffffff;
+      --peer-palette-5-soft: rgba(154, 52, 18, 0.16);
+      --peer-palette-6: #003ea8;
+      --peer-palette-6-fg: #ffffff;
+      --peer-palette-6-soft: rgba(0, 62, 168, 0.16);
+      --peer-palette-7: #365314;
+      --peer-palette-7-fg: #ffffff;
+      --peer-palette-7-soft: rgba(54, 83, 20, 0.16);
       --resize-handle-hover: #003ea8;
       --drop-indicator: #003ea8;
       --progress-track: #d4d4d8;
@@ -592,7 +711,32 @@
       --peer-fg: #ffffff;
       --peer-ring: #0284c7;
       --mcp-accent: #6b21a8;
+      --mcp-fg: #ffffff;
       --mcp-accent-soft: #f6effd;
+      --peer-palette-0: #075985;
+      --peer-palette-0-fg: #ffffff;
+      --peer-palette-0-soft: rgba(7, 89, 133, 0.14);
+      --peer-palette-1: #166534;
+      --peer-palette-1-fg: #ffffff;
+      --peer-palette-1-soft: rgba(22, 101, 52, 0.14);
+      --peer-palette-2: #92400e;
+      --peer-palette-2-fg: #ffffff;
+      --peer-palette-2-soft: rgba(146, 64, 14, 0.14);
+      --peer-palette-3: #9f1239;
+      --peer-palette-3-fg: #ffffff;
+      --peer-palette-3-soft: rgba(159, 18, 57, 0.14);
+      --peer-palette-4: #115e59;
+      --peer-palette-4-fg: #ffffff;
+      --peer-palette-4-soft: rgba(17, 94, 89, 0.14);
+      --peer-palette-5: #9a3412;
+      --peer-palette-5-fg: #ffffff;
+      --peer-palette-5-soft: rgba(154, 52, 18, 0.14);
+      --peer-palette-6: #1d4ed8;
+      --peer-palette-6-fg: #ffffff;
+      --peer-palette-6-soft: rgba(29, 78, 216, 0.14);
+      --peer-palette-7: #3f6212;
+      --peer-palette-7-fg: #ffffff;
+      --peer-palette-7-soft: rgba(63, 98, 18, 0.14);
       --resize-handle-hover: #9a4a12;
       --drop-indicator: #9a4a12;
       --progress-track: #e6dfd0;
@@ -711,7 +855,32 @@
       --peer-fg: #ffffff;
       --peer-ring: rgba(129, 140, 248, 0.9);
       --mcp-accent: #c084fc;
-      --mcp-accent-soft: rgba(192, 132, 252, 0.18);
+      --mcp-fg: #0b1020;
+      --mcp-accent-soft: rgba(192, 132, 252, 0.22);
+      --peer-palette-0: #0369a1;
+      --peer-palette-0-fg: #ffffff;
+      --peer-palette-0-soft: rgba(56, 189, 248, 0.22);
+      --peer-palette-1: #047857;
+      --peer-palette-1-fg: #ffffff;
+      --peer-palette-1-soft: rgba(52, 211, 153, 0.22);
+      --peer-palette-2: #b45309;
+      --peer-palette-2-fg: #ffffff;
+      --peer-palette-2-soft: rgba(251, 191, 36, 0.22);
+      --peer-palette-3: #be123c;
+      --peer-palette-3-fg: #ffffff;
+      --peer-palette-3-soft: rgba(253, 164, 175, 0.22);
+      --peer-palette-4: #0f766e;
+      --peer-palette-4-fg: #ffffff;
+      --peer-palette-4-soft: rgba(45, 212, 191, 0.22);
+      --peer-palette-5: #c2410c;
+      --peer-palette-5-fg: #ffffff;
+      --peer-palette-5-soft: rgba(251, 146, 60, 0.22);
+      --peer-palette-6: #1d4ed8;
+      --peer-palette-6-fg: #ffffff;
+      --peer-palette-6-soft: rgba(96, 165, 250, 0.22);
+      --peer-palette-7: #3f6212;
+      --peer-palette-7-fg: #ffffff;
+      --peer-palette-7-soft: rgba(163, 230, 53, 0.22);
       --resize-handle-hover: #818cf8;
       --drop-indicator: #38bdf8;
       --progress-track: #1c2745;
@@ -1376,9 +1545,289 @@
       background: var(--accent-soft);
     }
 
-    /* Live Peer Presence Cell Highlight */
+    /* Live Peer Presence Cell Highlight & Floating Overlay (SPEC-UI-VIS-001) */
+    #cursorOverlayLayer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .cursor-box {
+      position: absolute;
+      border-radius: 2px;
+      pointer-events: none;
+      box-sizing: border-box;
+      transition: left 0.16s ease-out, top 0.16s ease-out, width 0.16s ease-out, height 0.16s ease-out, opacity 0.3s ease;
+    }
+
+    .cursor-box.peer-human {
+      border: 2px solid var(--peer-color, var(--peer-default));
+    }
+
+    .cursor-box.peer-hidden-col {
+      border-style: solid;
+      border-left-width: 4px;
+    }
+
+    .cursor-box.mcp-write {
+      border: 2px solid var(--mcp-accent);
+      background: var(--mcp-accent-soft);
+      animation: mcpCursorPulse 1.4s ease-in-out infinite;
+    }
+
+    .cursor-box.mcp-viewing {
+      border: 1.5px dashed var(--mcp-accent);
+      background: transparent;
+    }
+
+    .cursor-box.fading {
+      opacity: 0;
+    }
+
+    @keyframes mcpCursorPulse {
+      0%, 100% { box-shadow: 0 0 0 0 var(--mcp-accent-soft); }
+      50% { box-shadow: 0 0 0 4px var(--mcp-accent-soft); }
+    }
+
+    .cursor-tag-stack {
+      position: absolute;
+      left: 0;
+      bottom: 100%;
+      margin-bottom: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      max-width: 260px;
+      pointer-events: auto;
+    }
+
+    .cursor-tag-stack.flip-below {
+      bottom: auto;
+      top: 100%;
+      margin-bottom: 0;
+      margin-top: 2px;
+    }
+
+    .cursor-pill {
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+      pointer-events: auto;
+      box-shadow: 0 1px 2px var(--backdrop);
+    }
+
+    .cursor-pill.mcp {
+      background: var(--mcp-accent);
+      color: var(--mcp-fg);
+    }
+
+    .cursor-pill.mcp-viewing {
+      background: var(--mcp-accent-soft);
+      color: var(--text-strong);
+      border: 1px dashed var(--mcp-accent);
+    }
+
+    .cursor-pill.human {
+      background: var(--peer-color, var(--peer-default));
+      color: var(--peer-color-fg, var(--peer-fg));
+    }
+
+    .cursor-pill.overflow {
+      background: var(--surface-elevated);
+      color: var(--text-strong);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .mcp-ancestor-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mcp-accent);
+      flex-shrink: 0;
+      margin-left: 2px;
+      animation: mcpDotPulse 1.4s ease-in-out infinite;
+    }
+
+    .mcp-ancestor-dot.viewing {
+      animation: none;
+      opacity: 0.72;
+    }
+
+    @keyframes mcpDotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.6; }
+    }
+
+    .mcp-hidden-pill {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--mcp-accent);
+      background: var(--mcp-accent-soft);
+      color: var(--text-strong);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .mcp-hidden-pill.show {
+      display: inline-flex;
+    }
+
+    .sheet-tab-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .sheet-tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sheet-tab-dot.mcp-write {
+      background: var(--mcp-accent);
+      animation: mcpDotPulse 1.4s ease-in-out infinite;
+    }
+
+    .sheet-tab-dot.mcp-viewing {
+      background: var(--mcp-accent);
+      opacity: 0.65;
+    }
+
+    .user-alias-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .user-alias-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .alias-popover {
+      position: fixed;
+      width: 248px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: var(--border-width) solid var(--border);
+      background: var(--surface-elevated);
+      box-shadow: var(--shadow-popover);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alias-popover.open {
+      display: flex;
+    }
+
+    .alias-popover input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .alias-popover-hint {
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .alias-popover-hint.error {
+      color: var(--danger-fg);
+    }
+
+    .alias-popover-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .motion-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .motion-seg-btn {
+      padding: 5px 6px;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-subtle);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .motion-seg-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .motion-seg-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    tr.tree-row.row-exiting {
+      pointer-events: none;
+    }
+
+    .toggle-chevron {
+      width: 10px;
+      height: 10px;
+      transition: transform 0.16s ease-out;
+      display: block;
+    }
+
+    .toggle-btn.expanded .toggle-chevron {
+      transform: rotate(90deg);
+    }
+
+    html[data-motion="reduced"] .cursor-box,
+    html[data-motion="reduced"] .toggle-chevron,
+    html[data-motion="reduced"] .toast {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    html[data-motion="reduced"] .mcp-ancestor-dot,
+    html[data-motion="reduced"] .sheet-tab-dot.mcp-write {
+      animation: none !important;
+    }
+
     tr.tree-row td.cell-peer {
-      box-shadow: inset 0 0 0 1.5px var(--peer-ring);
+      box-shadow: inset 0 0 0 1.5px var(--peer-color, var(--peer-ring));
     }
 
     .peer-cursor-tag {
@@ -2663,7 +3112,12 @@
       .toolbar-actions,
       .row-actions,
       .col-resize-handle,
-      .row-resize-handle {
+      .row-resize-handle,
+      #cursorOverlayLayer,
+      #userAliasPopover,
+      #mcpHiddenPill,
+      .sheet-tab-dots,
+      .mcp-ancestor-dot {
         display: none !important;
       }
     }
@@ -2676,8 +3130,11 @@
   <div class="header-top">
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h10M14 12v6m0-6h6m-6 6h6"/>
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M9.2 15.8C6.6 15.8 4.5 13.9 4.5 11.4c0-2 1.3-3.7 3.2-4.3C8 4.6 9.8 3 12 3s4 1.6 4.3 4.1c1.9.6 3.2 2.3 3.2 4.3 0 2.5-2.1 4.4-4.7 4.4"/>
+          <path d="M12 20.5V9.5"/>
+          <path d="M12 13.5l-2.8-2.3M12 12.2l2.8-2.3"/>
+          <path d="M12 19.5c-1.2 0-2.5.6-3.5 1.5M12 19.5c1.2 0 2.5.6 3.5 1.5"/>
         </svg>
       </div>
       <div>
@@ -2685,6 +3142,10 @@
           Yggdrasil
           <span class="brand-badge">SELF-CONTAINED</span>
           <span id="collabBadge" class="brand-badge badge-live" style="display:none;"></span>
+          <button id="btnUserAlias" class="btn btn-sm user-alias-chip" type="button" aria-haspopup="dialog" aria-expanded="false" title="Set your display name">
+            <span class="user-alias-dot" aria-hidden="true"></span>
+            <span id="userAliasLabel">User</span>
+          </button>
         </h1>
         <p class="brand-sub">Parents stay on top. Column filters keep ancestors visible. Press <strong>Enter</strong> to snap a sibling right into the group.</p>
       </div>
@@ -2753,6 +3214,7 @@
     </tr>
     </tfoot>
   </table>
+  <div id="cursorOverlayLayer" aria-hidden="true"></div>
   <div id="emptyState" class="empty-state">
     No rows match the active column filters. Click <strong>Reset Filters</strong> to show everything.
   </div>
@@ -2774,6 +3236,7 @@
     <span class="shortcut-item"><span class="kbd">Cmd/Ctrl+⌫</span> Delete</span>
   </div>
   <div class="footer-meta">
+    <span id="mcpHiddenPill" class="mcp-hidden-pill" aria-live="polite"></span>
     <span id="statusToast" class="toast" aria-live="polite"></span>
     <span id="rowCount" class="row-count">0 / 0 rows</span>
   </div>
@@ -2863,6 +3326,33 @@
       <input id="densitySlider" class="density-slider" type="range" min="24" max="80" step="1" value="36" aria-label="Uniform row height in pixels" />
     </div>
     <button id="btnResetAllRowHeights" type="button" class="btn btn-sm density-reset-btn" disabled>Reset all custom row heights</button>
+  </div>
+  <div id="viewMenuMotionSection" class="popover-section">
+    <div class="popover-section-label">
+      <span>Motion</span>
+      <span id="motionValueBadge" class="density-value-badge">System</span>
+    </div>
+    <div class="motion-segmented" role="group" aria-label="Motion preference">
+      <button type="button" class="motion-seg-btn" data-motion-pref="system" aria-pressed="true">System</button>
+      <button type="button" class="motion-seg-btn" data-motion-pref="full" aria-pressed="false">Full</button>
+      <button type="button" class="motion-seg-btn" data-motion-pref="reduced" aria-pressed="false">Reduced</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Human Display Alias Popover (SPEC-UI-VIS-001 D7) -->
+<div id="userAliasPopover" class="alias-popover" role="dialog" aria-modal="false" aria-label="Set display name">
+  <div class="popover-section-label" style="margin:0;">
+    <span>Display Name</span>
+  </div>
+  <input id="userAliasInput" type="text" maxlength="24" placeholder="e.g. Alice" autocomplete="off" aria-label="Display name (1-24 characters)" />
+  <div id="userAliasHint" class="alias-popover-hint">1–24 printable chars. Blank resets to random.</div>
+  <div class="alias-popover-actions">
+    <button type="button" id="btnAliasReset" class="btn btn-sm">Reset</button>
+    <div style="display:flex; gap:6px;">
+      <button type="button" id="btnAliasCancel" class="btn btn-sm">Cancel</button>
+      <button type="button" id="btnAliasSave" class="btn btn-sm btn-primary">Save</button>
+    </div>
   </div>
 </div>
 
@@ -3367,6 +3857,7 @@
     for (const sheet of sheets) {
       const tab = document.createElement('div');
       tab.className = `sheet-tab${sheet.id === activeSheetId ? ' active' : ''}`;
+      tab.dataset.sheetId = sheet.id;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(sheet.id === activeSheetId));
 
@@ -3412,6 +3903,10 @@
         label.textContent = sheet.name;
         tab.appendChild(label);
 
+        const dots = document.createElement('span');
+        dots.className = 'sheet-tab-dots';
+        tab.appendChild(dots);
+
         if (sheets.length > 1) {
           const closeBtn = document.createElement('button');
           closeBtn.type = 'button';
@@ -3435,6 +3930,7 @@
 
       list.appendChild(tab);
     }
+    updateSheetTabPresenceDots();
   }
 
   // =========================================================================
@@ -4777,46 +5273,687 @@
   // Lightweight in-place selection update (preserves dblclick target!)
   function updateSelectionHighlight() {
     const tbody = document.getElementById('gridBody');
-    const visKeys = getVisibleColKeys();
     const activeIdStr = activeNodeId !== null ? String(activeNodeId) : '';
-    tbody.querySelectorAll('tr.tree-row').forEach(tr => {
+    tbody.querySelectorAll('tr.tree-row:not(.row-exiting)').forEach(tr => {
       const rowId = tr.dataset.id;
       tr.classList.toggle('row-selected', rowId === activeIdStr);
-      tr.querySelectorAll('td').forEach((td, i) => {
-        const isActive = rowId === activeIdStr && visKeys[i] === activeCol;
+      tr.querySelectorAll('td').forEach(td => {
+        const isActive = rowId === activeIdStr && td.dataset.colKey === activeCol;
         td.classList.toggle('cell-active', isActive);
       });
     });
     sendCursor();
   }
 
-  // Lightweight in-place collaborator cursor overlay (zero DOM rebuild, never steals focus)
-  const remotePeers = new Map(); // clientId -> { user, sheetId, nodeId, col }
+  // =========================================================================
+  // 5B. UNIFIED HUMAN & MCP PRESENCE, KEYED RECONCILIATION & MOTION (SPEC-UI-VIS-001)
+  // =========================================================================
+  const ANIM_ROW_THRESHOLD = 250;
+  const MCP_WRITE_TTL_DEFAULT = 4000;
+  const MCP_READ_TTL_DEFAULT = 2500;
+  const CURSOR_THROTTLE_MS = 60;
+  const PEER_PALETTE_SIZE = 8;
+
+  const remotePeers = new Map(); // clientId -> { clientId, user, source, sheetId, nodeId, col, action, ttlMs, ts, fading }
+  const peerExpiryTimers = new Map(); // clientId -> { expireId, fadeId }
+  const pendingInsertMeta = new Map(); // nodeId -> meta
+  const queuedRemoteFlashes = []; // { kind, sheetId, nodeId, col, meta }
+  let remoteOpQueue = [];
+  let remoteFlushRaf = null;
+  let suppressFlipForBurst = false;
+  let lastLocalEditKey = null;
+  let lastRenderedRowCount = 0;
+  let cursorOverlayRaf = null;
+  let cursorSendTimer = null;
+  let pendingCursorSend = false;
+
+  const MOTION_STORAGE_KEY = 'yggdrasil.ui.motion';
+  let currentMotionPref = 'system';
+  let currentMotionResolved = 'full';
+
+  const ALIAS_STORAGE_KEY = 'yggdrasil.ui.displayName';
+  const MAX_ALIAS_LEN = 24;
+
+  function hashPeerSlot(clientId) {
+    let h = 2166136261;
+    const str = String(clientId || '');
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) % PEER_PALETTE_SIZE;
+  }
+
+  function peerColorVars(clientId) {
+    const slot = hashPeerSlot(clientId);
+    return {
+      bg: `var(--peer-palette-${slot})`,
+      fg: `var(--peer-palette-${slot}-fg)`,
+      soft: `var(--peer-palette-${slot}-soft)`
+    };
+  }
+
+  function canAnimateRows() {
+    return !document.hidden
+      && currentMotionResolved === 'full'
+      && visibleRowsCache.length <= ANIM_ROW_THRESHOLD
+      && !suppressFlipForBurst;
+  }
+
+  function canFlashCells() {
+    return !document.hidden && currentMotionResolved === 'full';
+  }
+
+  function clearPeerTimers(clientId) {
+    const entry = peerExpiryTimers.get(clientId);
+    if (entry) {
+      clearTimeout(entry.expireId);
+      clearTimeout(entry.fadeId);
+      peerExpiryTimers.delete(clientId);
+    }
+  }
+
+  function isMcpPeer(peer) {
+    return Boolean(peer && peer.source === 'mcp');
+  }
+
+  function isMcpViewing(peer) {
+    return isMcpPeer(peer) && peer.action === 'viewing';
+  }
+
+  function formatPeerLabel(peer) {
+    const rawUser = String(peer.user || 'Peer');
+    if (!isMcpPeer(peer)) return rawUser;
+    const action = peer.action ? String(peer.action) : 'active';
+    return `✦ ${rawUser} · ${action}`;
+  }
+
+  function schedulePeerExpiry(clientId, peer) {
+    clearPeerTimers(clientId);
+    if (!isMcpPeer(peer)) return;
+    const fallbackTtl = isMcpViewing(peer) ? MCP_READ_TTL_DEFAULT : MCP_WRITE_TTL_DEFAULT;
+    const rawTtl = Number(peer.ttlMs);
+    const ttlMs = (Number.isFinite(rawTtl) && rawTtl >= 500 && rawTtl <= 30000) ? rawTtl : fallbackTtl;
+    const expireId = setTimeout(() => {
+      const current = remotePeers.get(clientId);
+      if (!current) return;
+      if (currentMotionResolved === 'reduced' || document.hidden) {
+        remotePeers.delete(clientId);
+        clearPeerTimers(clientId);
+        schedulePeerOverlayRefresh();
+        return;
+      }
+      current.fading = true;
+      schedulePeerOverlayRefresh();
+      const fadeId = setTimeout(() => {
+        if (remotePeers.get(clientId) === current) {
+          remotePeers.delete(clientId);
+          clearPeerTimers(clientId);
+          schedulePeerOverlayRefresh();
+        }
+      }, 300);
+      peerExpiryTimers.set(clientId, { expireId: 0, fadeId });
+    }, ttlMs);
+    peerExpiryTimers.set(clientId, { expireId, fadeId: 0 });
+  }
+
+  function upsertRemotePeer(msg) {
+    const clientId = String(msg.clientId);
+    const source = msg.source === 'mcp' ? 'mcp' : 'ws';
+    const user = (typeof msg.user === 'string' && msg.user.trim()) ? msg.user.trim().slice(0, MAX_ALIAS_LEN) : (source === 'mcp' ? 'mcp-agent' : 'Peer');
+    const peer = {
+      clientId,
+      user,
+      source,
+      sheetId: msg.sheetId ? String(msg.sheetId) : '',
+      nodeId: (msg.nodeId !== undefined && msg.nodeId !== null && msg.nodeId !== '') ? String(msg.nodeId) : null,
+      col: (typeof msg.col === 'string' && msg.col.trim()) ? msg.col.trim() : null,
+      action: (typeof msg.action === 'string' && msg.action.trim()) ? msg.action.trim() : (source === 'mcp' ? 'active' : ''),
+      ttlMs: msg.ttlMs,
+      ts: Date.now(),
+      fading: false
+    };
+    remotePeers.set(clientId, peer);
+    schedulePeerExpiry(clientId, peer);
+    schedulePeerOverlayRefresh();
+  }
+
+  function removeRemotePeer(clientId) {
+    clearPeerTimers(clientId);
+    remotePeers.delete(clientId);
+    schedulePeerOverlayRefresh();
+  }
+
+  function clearAllRemotePeers() {
+    for (const id of peerExpiryTimers.keys()) clearPeerTimers(id);
+    remotePeers.clear();
+    schedulePeerOverlayRefresh();
+  }
+
+  function schedulePeerOverlayRefresh() {
+    if (cursorOverlayRaf !== null) return;
+    cursorOverlayRaf = requestAnimationFrame(() => {
+      cursorOverlayRaf = null;
+      updatePeerHighlights();
+    });
+  }
+
+  function updateSheetTabPresenceDots() {
+    const tabs = document.querySelectorAll('#sheetsList .sheet-tab[data-sheet-id]');
+    if (!tabs.length) return;
+    const bySheet = new Map();
+    for (const peer of remotePeers.values()) {
+      if (!peer || !peer.sheetId || peer.sheetId === activeSheetId) continue;
+      if (!bySheet.has(peer.sheetId)) bySheet.set(peer.sheetId, []);
+      bySheet.get(peer.sheetId).push(peer);
+    }
+    tabs.forEach(tab => {
+      const dotsWrap = tab.querySelector('.sheet-tab-dots');
+      if (!dotsWrap) return;
+      const peers = bySheet.get(tab.dataset.sheetId) || [];
+      dotsWrap.innerHTML = '';
+      if (peers.length === 0) {
+        tab.title = '';
+        return;
+      }
+      const names = [];
+      for (const peer of peers.slice(0, 4)) {
+        const dot = document.createElement('span');
+        dot.className = 'sheet-tab-dot';
+        if (isMcpPeer(peer)) {
+          dot.classList.add(isMcpViewing(peer) ? 'mcp-viewing' : 'mcp-write');
+        } else {
+          dot.style.background = peerColorVars(peer.clientId).bg;
+        }
+        if (peer.fading) dot.style.opacity = '0.35';
+        dotsWrap.appendChild(dot);
+      }
+      for (const peer of peers) names.push(formatPeerLabel(peer));
+      tab.title = `Active here: ${names.join(', ')}`;
+    });
+  }
+
+  function findNearestCollapsedAncestorId(targetNodeId, rowMap) {
+    ensureTreeIndex();
+    let cur = nodeById.get(String(targetNodeId));
+    const seen = new Set();
+    while (cur && cur.parentId !== null && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      const parent = nodeById.get(String(cur.parentId));
+      if (!parent) return null;
+      if (!parent.expanded && rowMap.has(String(parent.id))) {
+        return String(parent.id);
+      }
+      cur = parent;
+    }
+    return null;
+  }
+
+  function peerPriorityScore(peer) {
+    if (isMcpPeer(peer) && !isMcpViewing(peer)) return 3;
+    if (isMcpViewing(peer)) return 2;
+    return 1;
+  }
+
+  function buildCursorPillEl(peer, hiddenColLabel) {
+    const pill = document.createElement('span');
+    pill.className = 'cursor-pill';
+    if (isMcpPeer(peer)) {
+      pill.classList.add(isMcpViewing(peer) ? 'mcp-viewing' : 'mcp');
+    } else {
+      const vars = peerColorVars(peer.clientId);
+      pill.classList.add('human');
+      pill.style.setProperty('--peer-color', vars.bg);
+      pill.style.setProperty('--peer-color-fg', vars.fg);
+    }
+    const base = formatPeerLabel(peer);
+    pill.textContent = hiddenColLabel ? `${base} (${hiddenColLabel})` : base;
+    return pill;
+  }
 
   function updatePeerHighlights() {
+    updateSheetTabPresenceDots();
     const tbody = document.getElementById('gridBody');
-    if (!tbody) return;
-    tbody.querySelectorAll('td.cell-peer').forEach(td => td.classList.remove('cell-peer'));
-    tbody.querySelectorAll('.peer-cursor-tag').forEach(el => el.remove());
+    const wrapper = document.getElementById('gridWrapper');
+    const layer = document.getElementById('cursorOverlayLayer');
+    const hiddenPill = document.getElementById('mcpHiddenPill');
+    if (!tbody || !wrapper || !layer) return;
+
+    tbody.querySelectorAll('.mcp-ancestor-dot').forEach(el => el.remove());
 
     const visKeys = getVisibleColKeys();
+    const colLabelByKey = new Map(COLUMNS.map(c => [c.key, c.label]));
     const rowMap = new Map();
-    tbody.querySelectorAll('tr.tree-row').forEach(tr => rowMap.set(tr.dataset.id, tr));
+    const rowIdxMap = new Map();
+    const trList = tbody.querySelectorAll('tr.tree-row:not(.row-exiting)');
+    trList.forEach((tr, idx) => {
+      rowMap.set(tr.dataset.id, tr);
+      rowIdxMap.set(tr.dataset.id, idx);
+    });
+
+    const wrapRect = wrapper.getBoundingClientRect();
+    const headerEl = document.getElementById('gridHead');
+    const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 32;
+    const cellGroups = new Map(); // cellKey -> { td, rowIdx, peers: [], hiddenCols: Map }
+    const ancestorDots = new Map(); // ancestorNodeId -> { viewing: bool, names: [] }
+    const filteredMcpNames = [];
 
     for (const peer of remotePeers.values()) {
       if (!peer || peer.sheetId !== activeSheetId) continue;
-      const tr = rowMap.get(String(peer.nodeId));
-      if (!tr) continue;
-      const colIdx = visKeys.indexOf(peer.col);
-      if (colIdx < 0) continue;
-      const td = tr.children[colIdx];
+      if (!peer.nodeId) {
+        if (isMcpPeer(peer)) filteredMcpNames.push(peer.user);
+        continue;
+      }
+      const tr = rowMap.get(peer.nodeId);
+      if (!tr) {
+        if (isMcpPeer(peer)) {
+          const ancId = findNearestCollapsedAncestorId(peer.nodeId, rowMap);
+          if (ancId) {
+            const entry = ancestorDots.get(ancId) || { viewing: true, names: [] };
+            if (!isMcpViewing(peer)) entry.viewing = false;
+            entry.names.push(formatPeerLabel(peer));
+            ancestorDots.set(ancId, entry);
+          } else {
+            filteredMcpNames.push(peer.user);
+          }
+        }
+        continue;
+      }
+      let targetColKey = peer.col;
+      let hiddenColLabel = null;
+      if (!targetColKey || !visKeys.includes(targetColKey)) {
+        targetColKey = 'name';
+        if (peer.col && peer.col !== 'name') {
+          hiddenColLabel = colLabelByKey.get(peer.col) || peer.col;
+        }
+      }
+      const td = tr.querySelector(`td[data-col-key="${CSS.escape(targetColKey)}"]`);
       if (!td) continue;
-      td.classList.add('cell-peer');
-      const tag = document.createElement('span');
-      tag.className = 'peer-cursor-tag';
-      tag.textContent = peer.user;
-      td.appendChild(tag);
+      const cellKey = `${peer.nodeId}|${targetColKey}`;
+      if (!cellGroups.has(cellKey)) {
+        cellGroups.set(cellKey, {
+          td,
+          rowIdx: rowIdxMap.get(peer.nodeId) || 0,
+          peers: [],
+          hiddenCols: new Map()
+        });
+      }
+      const group = cellGroups.get(cellKey);
+      group.peers.push(peer);
+      if (hiddenColLabel) group.hiddenCols.set(peer.clientId, hiddenColLabel);
     }
+
+    // Apply collapsed-ancestor MCP dots (EC-VIS-04)
+    for (const [ancId, info] of ancestorDots.entries()) {
+      const tr = rowMap.get(ancId);
+      const inner = tr && tr.querySelector('td[data-col-key="name"] .tree-cell-inner');
+      if (!inner) continue;
+      const dot = document.createElement('span');
+      dot.className = `mcp-ancestor-dot${info.viewing ? ' viewing' : ''}`;
+      dot.title = `MCP active inside collapsed branch: ${info.names.join(', ')}`;
+      const toggle = inner.querySelector('.toggle-btn, .toggle-leaf');
+      if (toggle && toggle.nextSibling) inner.insertBefore(dot, toggle.nextSibling);
+      else inner.appendChild(dot);
+    }
+
+    // Update footer pill for filtered-out / sheet-level MCP activity (EC-VIS-04)
+    if (hiddenPill) {
+      const uniq = Array.from(new Set(filteredMcpNames));
+      if (uniq.length > 0) {
+        hiddenPill.textContent = `✦ ${uniq.join(', ')} active in filtered row`;
+        hiddenPill.classList.add('show');
+      } else {
+        hiddenPill.textContent = '';
+        hiddenPill.classList.remove('show');
+      }
+    }
+
+    // Reconcile floating cursor boxes by key (clientId for single peers enables smooth glide!)
+    const activeKeys = new Set();
+    const existingBoxes = new Map();
+    layer.querySelectorAll('.cursor-box[data-cursor-key]').forEach(el => {
+      existingBoxes.set(el.dataset.cursorKey, el);
+    });
+
+    for (const [cellKey, group] of cellGroups.entries()) {
+      group.peers.sort((a, b) => {
+        const diff = peerPriorityScore(b) - peerPriorityScore(a);
+        return diff !== 0 ? diff : (b.ts - a.ts);
+      });
+      const lead = group.peers[0];
+      const boxKey = group.peers.length === 1 ? `p:${lead.clientId}` : `c:${cellKey}`;
+      activeKeys.add(boxKey);
+
+      let box = existingBoxes.get(boxKey);
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'cursor-box';
+        box.dataset.cursorKey = boxKey;
+        layer.appendChild(box);
+      }
+
+      const tdRect = group.td.getBoundingClientRect();
+      const left = tdRect.left - wrapRect.left + wrapper.scrollLeft;
+      const top = tdRect.top - wrapRect.top + wrapper.scrollTop;
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
+      box.style.width = `${tdRect.width}px`;
+      box.style.height = `${tdRect.height}px`;
+
+      const hasHiddenCol = group.hiddenCols.has(lead.clientId);
+      box.className = 'cursor-box';
+      if (isMcpPeer(lead)) {
+        box.classList.add(isMcpViewing(lead) ? 'mcp-viewing' : 'mcp-write');
+      } else {
+        const vars = peerColorVars(lead.clientId);
+        box.classList.add('peer-human');
+        box.style.setProperty('--peer-color', vars.bg);
+        box.style.setProperty('--peer-color-fg', vars.fg);
+      }
+      if (hasHiddenCol) box.classList.add('peer-hidden-col');
+      if (group.peers.every(p => p.fading)) box.classList.add('fading');
+
+      const sig = group.peers.map(p => `${p.clientId}:${p.user}:${p.action}:${p.fading ? 1 : 0}:${group.hiddenCols.get(p.clientId) || ''}`).join('|')
+        + `|flip:${group.rowIdx === 0 || (tdRect.top - wrapRect.top) < (headerHeight + 22) ? 1 : 0}`;
+      if (box._tagSig !== sig) {
+        box._tagSig = sig;
+        box.innerHTML = '';
+        const stack = document.createElement('div');
+        stack.className = 'cursor-tag-stack';
+        if (group.rowIdx === 0 || (tdRect.top - wrapRect.top) < (headerHeight + 22)) {
+          stack.classList.add('flip-below');
+        }
+        const visiblePeers = group.peers.slice(0, 2);
+        for (const p of visiblePeers) {
+          stack.appendChild(buildCursorPillEl(p, group.hiddenCols.get(p.clientId)));
+        }
+        if (group.peers.length > 2) {
+          const ov = document.createElement('span');
+          ov.className = 'cursor-pill overflow';
+          ov.textContent = `+${group.peers.length - 2}`;
+          ov.title = group.peers.map(p => formatPeerLabel(p)).join(', ');
+          stack.appendChild(ov);
+        }
+        stack.title = group.peers.map(p => {
+          const hc = group.hiddenCols.get(p.clientId);
+          return hc ? `${formatPeerLabel(p)} (hidden column: ${hc})` : formatPeerLabel(p);
+        }).join('\n');
+        box.appendChild(stack);
+      }
+    }
+
+    for (const [key, el] of existingBoxes.entries()) {
+      if (!activeKeys.has(key)) el.remove();
+    }
+  }
+
+  function flashCellByMeta(td, meta) {
+    if (!td || !canFlashCells() || typeof td.animate !== 'function') return;
+    if (td._flashAnim && typeof td._flashAnim.cancel === 'function') {
+      td._flashAnim.cancel();
+    }
+    let tint = 'var(--accent-soft)';
+    if (meta && meta.source === 'mcp') {
+      tint = 'var(--mcp-accent-soft)';
+    } else if (meta && meta.clientId) {
+      tint = peerColorVars(meta.clientId).soft;
+    }
+    td._flashAnim = td.animate(
+      [{ backgroundColor: tint }, { backgroundColor: 'transparent' }],
+      { duration: 750, easing: 'ease-out' }
+    );
+  }
+
+  function flashRowByMeta(tr, meta) {
+    if (!tr || !canFlashCells() || typeof tr.animate !== 'function') return;
+    if (tr._rowFlashAnim && typeof tr._rowFlashAnim.cancel === 'function') {
+      tr._rowFlashAnim.cancel();
+    }
+    let tint = 'var(--accent-soft)';
+    if (meta && meta.source === 'mcp') {
+      tint = 'var(--mcp-accent-soft)';
+    } else if (meta && meta.clientId) {
+      tint = peerColorVars(meta.clientId).soft;
+    }
+    tr._rowFlashAnim = tr.animate(
+      [{ backgroundColor: tint }, { backgroundColor: 'transparent' }],
+      { duration: 750, easing: 'ease-out' }
+    );
+  }
+
+  function createChevronSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('class', 'toggle-chevron');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M4.2 2.4L8.2 6l-4 3.6');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.8');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function buildCellElement(colKey) {
+    const td = document.createElement('td');
+    td.dataset.colKey = colKey;
+    td.addEventListener('mousedown', (e) => {
+      const st = td._cellState;
+      if (!st || st.isEditing || e.target.closest('button, .row-resize-handle') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      activeNodeId = st.node.id;
+      activeCol = st.colKey;
+      updateSelectionHighlight();
+    });
+    td.addEventListener('dblclick', (e) => {
+      const st = td._cellState;
+      if (!st || st.isEditing || e.target.closest('button, .row-resize-handle') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      e.stopPropagation();
+      activeNodeId = st.node.id;
+      activeCol = st.colKey;
+      startEditing(st.node.id, st.colKey);
+    });
+    return td;
+  }
+
+  function patchCellContent(td, tr, row, col, isEditing, isCellActive, violation, hasCustomH) {
+    const { node, depth, hasChildren: nodeHasKids } = row;
+    const nodeIdStr = String(node.id);
+    const colKey = col.key;
+    const schema = columnSchemas[colKey];
+    const isFreeform = !schema || schema.type === 'freeform';
+
+    td._cellState = { node, colKey, isEditing };
+    td.classList.toggle('cell-active', Boolean(isCellActive && !isEditing));
+    td.classList.toggle('cell-invalid', Boolean(violation && !isEditing));
+    if (violation && !isEditing) td.title = violation;
+    else if (td.title) td.removeAttribute('title');
+
+    // Never touch an active editing cell (preserves focus, caret, and draft text!)
+    if (isEditing && td.querySelector('.cell-input')) {
+      td._renderSig = '__EDITING__';
+      return;
+    }
+
+    const val = colKey === 'name' ? (node.name || '') : String(node[colKey] ?? '');
+    const sig = [
+      colKey,
+      depth,
+      nodeHasKids ? 1 : 0,
+      node.expanded ? 1 : 0,
+      val,
+      isEditing ? 1 : 0,
+      hasCustomH ? 1 : 0,
+      violation || '',
+      schema ? schema.type : 'freeform',
+      schema && schema.enumOptions ? schema.enumOptions.join(',') : ''
+    ].join('\u0001');
+
+    if (td._renderSig === sig) return;
+    td._renderSig = sig;
+    td.classList.toggle('text-muted', colKey !== 'name' && colKey !== 'status' && colKey !== 'env' && !(schema && schema.type === 'boolean') && !isEditing);
+    td.classList.toggle('cell-wrap', colKey !== 'name' && colKey !== 'status' && colKey !== 'env' && !(schema && schema.type === 'boolean') && !isEditing && isFreeform);
+    td.innerHTML = '';
+
+    if (colKey === 'name') {
+      for (let d = 0; d < depth; d++) {
+        const guide = document.createElement('span');
+        guide.className = 'tree-guide';
+        guide.style.left = `${18 + d * 20}px`;
+        td.appendChild(guide);
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tree-cell-inner';
+      wrapper.style.paddingLeft = `${depth * 20}px`;
+
+      if (nodeHasKids) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = `toggle-btn${node.expanded ? ' expanded' : ''}`;
+        toggle.title = node.expanded ? 'Collapse group' : 'Expand group';
+        toggle.setAttribute('aria-label', node.expanded ? 'Collapse group' : 'Expand group');
+        toggle.setAttribute('aria-expanded', String(Boolean(node.expanded)));
+        toggle.appendChild(createChevronSvg());
+        toggle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          node.expanded = !node.expanded;
+          activeNodeId = node.id;
+          render();
+        });
+        wrapper.appendChild(toggle);
+      } else {
+        const dot = document.createElement('span');
+        dot.className = 'toggle-leaf';
+        dot.textContent = '•';
+        wrapper.appendChild(dot);
+      }
+
+      if (isEditing) {
+        wrapper.appendChild(createEditorForColumn(node, colKey));
+      } else {
+        const label = document.createElement('span');
+        label.className = `node-name depth-${Math.min(depth, 2)}`;
+        label.textContent = node.name || '(untitled)';
+        wrapper.appendChild(label);
+
+        const actions = document.createElement('div');
+        actions.className = 'row-actions';
+
+        if (hasCustomH) {
+          const resetHBtn = document.createElement('button');
+          resetHBtn.type = 'button';
+          resetHBtn.className = 'row-action-btn';
+          resetHBtn.title = 'Reset this row height';
+          resetHBtn.setAttribute('aria-label', 'Reset this row height');
+          resetHBtn.textContent = '↺';
+          resetHBtn.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            delete rowHeights[nodeIdStr];
+            sendOp({ op: 'SET_ROW_HEIGHT', sheetId: activeSheetId, nodeId: nodeIdStr, heightPx: null });
+            render();
+            showToast('Reset row height');
+          });
+          actions.appendChild(resetHBtn);
+        }
+
+        const addChildBtn = document.createElement('button');
+        addChildBtn.type = 'button';
+        addChildBtn.className = 'row-action-btn';
+        addChildBtn.title = 'Add Child row';
+        addChildBtn.textContent = '+Child';
+        addChildBtn.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          insertChild(node.id);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'row-action-btn danger';
+        delBtn.title = 'Delete row & subtree';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          deleteNode(node.id);
+        });
+
+        actions.appendChild(addChildBtn);
+        actions.appendChild(delBtn);
+        wrapper.appendChild(actions);
+      }
+      td.appendChild(wrapper);
+    } else if (schema && schema.type === 'boolean' && !isEditing) {
+      const wrap = document.createElement('label');
+      wrap.className = 'bool-cell-wrap';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = isTruthyBool(node[colKey]);
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        node[colKey] = cb.checked ? 'true' : 'false';
+        lastLocalEditKey = `${activeSheetId}|${node.id}|${colKey}`;
+        sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col: colKey, value: node[colKey] });
+        render();
+      });
+      const lbl = document.createElement('span');
+      lbl.className = 'bool-label';
+      lbl.textContent = node[colKey] === '' ? 'false' : (isTruthyBool(node[colKey]) ? 'true' : 'false');
+      wrap.appendChild(cb);
+      wrap.appendChild(lbl);
+      td.appendChild(wrap);
+    } else if (colKey === 'status') {
+      if (isEditing) {
+        td.appendChild(createEditorForColumn(node, colKey, STATUS_OPTIONS));
+      } else {
+        const badge = document.createElement('span');
+        badge.className = getStatusBadgeClass(node.status);
+        badge.textContent = node.status || '—';
+        td.appendChild(badge);
+      }
+    } else if (colKey === 'env') {
+      if (isEditing) {
+        td.appendChild(createEditorForColumn(node, colKey, ENV_OPTIONS));
+      } else {
+        const badge = document.createElement('span');
+        badge.className = getEnvBadgeClass(node.env);
+        badge.textContent = node.env || '—';
+        td.appendChild(badge);
+      }
+    } else {
+      if (isEditing) {
+        td.appendChild(createEditorForColumn(node, colKey));
+      } else {
+        const textWrap = document.createElement('div');
+        textWrap.className = 'cell-text-wrap';
+        textWrap.textContent = node[colKey] || '';
+        td.appendChild(textWrap);
+      }
+    }
+
+    if (violation && !isEditing) {
+      const dot = document.createElement('span');
+      dot.className = 'cell-warn-dot';
+      dot.title = violation;
+      td.appendChild(dot);
+    }
+
+    const rowHandle = document.createElement('div');
+    rowHandle.className = 'row-resize-handle';
+    rowHandle.dataset.resizeRow = nodeIdStr;
+    rowHandle.title = 'Drag to resize row; double-click to auto-fit';
+    rowHandle.addEventListener('pointerdown', (e) => startRowResize(e, tr, rowHandle, nodeIdStr));
+    rowHandle.addEventListener('mousedown', (e) => startRowResize(e, tr, rowHandle, nodeIdStr));
+    rowHandle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    rowHandle.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      autoFitRow(nodeIdStr);
+    });
+    td.appendChild(rowHandle);
   }
 
   function render() {
@@ -4825,6 +5962,7 @@
     syncResetAllRowHeightsButton();
 
     const visCols = getVisibleColumns();
+    const visKeySet = new Set(visCols.map(c => c.key));
     const footerCell = document.getElementById('addRowFooterCell');
     if (footerCell) footerCell.colSpan = Math.max(1, visCols.length);
 
@@ -4834,230 +5972,173 @@
     visibleRowsCache = buildVisibleRows();
     document.getElementById('rowCount').textContent = `${visibleRowsCache.length} / ${nodes.length} rows`;
 
+    const existingRows = new Map();
+    const allDomRows = Array.from(tbody.querySelectorAll('tr.tree-row'));
+    for (const tr of allDomRows) {
+      existingRows.set(tr.dataset.id, tr);
+    }
+
+    const allowAnim = canAnimateRows();
+    const firstTops = new Map();
+    if (allowAnim) {
+      for (const tr of allDomRows) {
+        if (tr.classList.contains('row-exiting')) continue;
+        if (tr._flipAnim && typeof tr._flipAnim.cancel === 'function') {
+          tr._flipAnim.cancel();
+          tr._flipAnim = null;
+        }
+        firstTops.set(tr.dataset.id, tr.getBoundingClientRect().top);
+      }
+    }
+
+    const targetIds = new Set(visibleRowsCache.map(r => String(r.node.id)));
+    const exitingRows = [];
+    for (const [id, tr] of existingRows.entries()) {
+      if (!targetIds.has(id) && !tr.classList.contains('row-exiting')) {
+        exitingRows.push(tr);
+      }
+    }
+
     if (visibleRowsCache.length === 0) {
-      tbody.innerHTML = '';
+      for (const tr of allDomRows) {
+        if (tr._exitAnim && typeof tr._exitAnim.cancel === 'function') tr._exitAnim.cancel();
+        tr.remove();
+      }
       emptyState.classList.add('visible');
+      lastRenderedRowCount = 0;
+      updatePeerHighlights();
       return;
     }
     emptyState.classList.remove('visible');
 
-    const fragment = document.createDocumentFragment();
+    // Animate or remove exiting rows
+    const animateExit = allowAnim && exitingRows.length > 0 && exitingRows.length <= 40;
+    for (const tr of exitingRows) {
+      if (animateExit && typeof tr.animate === 'function') {
+        tr.classList.add('row-exiting');
+        const anim = tr.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 160, easing: 'ease-out', fill: 'forwards' }
+        );
+        tr._exitAnim = anim;
+        anim.onfinish = () => {
+          if (tr.classList.contains('row-exiting')) tr.remove();
+        };
+      } else {
+        tr.remove();
+      }
+      existingRows.delete(tr.dataset.id);
+    }
+
+    const newlyInserted = [];
+    const orderedRows = [];
 
     for (const row of visibleRowsCache) {
-      const { node, depth, hasChildren: nodeHasKids, isAncestorOnly } = row;
+      const { node, isAncestorOnly } = row;
       const nodeIdStr = String(node.id);
       const hasCustomH = Object.prototype.hasOwnProperty.call(rowHeights, nodeIdStr);
       const effH = hasCustomH ? clampRowHeightPx(rowHeights[nodeIdStr]) : localDensity;
-      const tr = document.createElement('tr');
-      tr.className = `tree-row${node.id === activeNodeId ? ' row-selected' : ''}${isAncestorOnly ? ' ancestor-only' : ''}${hasCustomH ? ' row-custom-height' : ''}${effH >= ROW_WRAP_THRESHOLD_PX ? ' row-tall' : ''}`;
-      tr.dataset.id = nodeIdStr;
-      tr.style.setProperty('--effective-row-height', `${effH}px`);
 
-      for (const col of visCols) {
-        const colKey = col.key;
-        const schema = columnSchemas[colKey];
-        const isFreeform = !schema || schema.type === 'freeform';
-        const td = document.createElement('td');
-        const isCellActive = node.id === activeNodeId && activeCol === colKey;
-        const isEditing = editingCell && editingCell.id === node.id && editingCell.col === colKey;
-        const violation = validateCell(node, colKey);
-
-        if (isCellActive && !isEditing) td.classList.add('cell-active');
-        if (violation && !isEditing) {
-          td.classList.add('cell-invalid');
-          td.title = violation;
+      let tr = existingRows.get(nodeIdStr);
+      const isNew = !tr;
+      if (!tr) {
+        tr = document.createElement('tr');
+        tr.dataset.id = nodeIdStr;
+        newlyInserted.push(tr);
+      } else if (tr.classList.contains('row-exiting')) {
+        if (tr._exitAnim && typeof tr._exitAnim.cancel === 'function') {
+          tr._exitAnim.cancel();
+          tr._exitAnim = null;
         }
-
-        // Lightweight selection on mousedown so DOM isn't destroyed before dblclick
-        td.addEventListener('mousedown', (e) => {
-          if (isEditing || e.target.closest('button, .row-resize-handle') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-          activeNodeId = node.id;
-          activeCol = colKey;
-          updateSelectionHighlight();
-        });
-
-        td.addEventListener('dblclick', (e) => {
-          if (isEditing || e.target.closest('button, .row-resize-handle') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-          e.stopPropagation();
-          activeNodeId = node.id;
-          activeCol = colKey;
-          startEditing(node.id, colKey);
-        });
-
-        if (colKey === 'name') {
-          // Vertical indentation guides
-          for (let d = 0; d < depth; d++) {
-            const guide = document.createElement('span');
-            guide.className = 'tree-guide';
-            guide.style.left = `${18 + d * 20}px`;
-            td.appendChild(guide);
-          }
-
-          const wrapper = document.createElement('div');
-          wrapper.className = 'tree-cell-inner';
-          wrapper.style.paddingLeft = `${depth * 20}px`;
-
-          // Parent collapse/expand toggle
-          if (nodeHasKids) {
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'toggle-btn';
-            toggle.textContent = node.expanded ? '−' : '+';
-            toggle.title = node.expanded ? 'Collapse group' : 'Expand group';
-            toggle.addEventListener('mousedown', (e) => {
-              e.stopPropagation();
-              node.expanded = !node.expanded;
-              activeNodeId = node.id;
-              render();
-            });
-            wrapper.appendChild(toggle);
-          } else {
-            const dot = document.createElement('span');
-            dot.className = 'toggle-leaf';
-            dot.textContent = '•';
-            wrapper.appendChild(dot);
-          }
-
-          if (isEditing) {
-            wrapper.appendChild(createEditorForColumn(node, colKey));
-          } else {
-            const label = document.createElement('span');
-            label.className = `node-name depth-${Math.min(depth, 2)}`;
-            label.textContent = node.name || '(untitled)';
-            wrapper.appendChild(label);
-
-            const actions = document.createElement('div');
-            actions.className = 'row-actions';
-
-            if (hasCustomH) {
-              const resetHBtn = document.createElement('button');
-              resetHBtn.type = 'button';
-              resetHBtn.className = 'row-action-btn';
-              resetHBtn.title = 'Reset this row height';
-              resetHBtn.setAttribute('aria-label', 'Reset this row height');
-              resetHBtn.textContent = '↺';
-              resetHBtn.addEventListener('mousedown', (e) => {
-                e.stopPropagation();
-                delete rowHeights[nodeIdStr];
-                sendOp({ op: 'SET_ROW_HEIGHT', sheetId: activeSheetId, nodeId: nodeIdStr, heightPx: null });
-                render();
-                showToast('Reset row height');
-              });
-              actions.appendChild(resetHBtn);
-            }
-
-            const addChildBtn = document.createElement('button');
-            addChildBtn.type = 'button';
-            addChildBtn.className = 'row-action-btn';
-            addChildBtn.title = 'Add Child row';
-            addChildBtn.textContent = '+Child';
-            addChildBtn.addEventListener('mousedown', (e) => {
-              e.stopPropagation();
-              insertChild(node.id);
-            });
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'row-action-btn danger';
-            delBtn.title = 'Delete row & subtree';
-            delBtn.textContent = '×';
-            delBtn.addEventListener('mousedown', (e) => {
-              e.stopPropagation();
-              deleteNode(node.id);
-            });
-
-            actions.appendChild(addChildBtn);
-            actions.appendChild(delBtn);
-            wrapper.appendChild(actions);
-          }
-
-          td.appendChild(wrapper);
-        } else if (schema && schema.type === 'boolean' && !isEditing) {
-          const wrap = document.createElement('label');
-          wrap.className = 'bool-cell-wrap';
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.checked = isTruthyBool(node[colKey]);
-          cb.addEventListener('change', (e) => {
-            e.stopPropagation();
-            node[colKey] = cb.checked ? 'true' : 'false';
-            sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col: colKey, value: node[colKey] });
-            render();
-          });
-          const lbl = document.createElement('span');
-          lbl.className = 'bool-label';
-          lbl.textContent = node[colKey] === '' ? 'false' : (isTruthyBool(node[colKey]) ? 'true' : 'false');
-          wrap.appendChild(cb);
-          wrap.appendChild(lbl);
-          td.appendChild(wrap);
-        } else if (colKey === 'status') {
-          if (isEditing) {
-            td.appendChild(createEditorForColumn(node, colKey, STATUS_OPTIONS));
-          } else {
-            const badge = document.createElement('span');
-            badge.className = getStatusBadgeClass(node.status);
-            badge.textContent = node.status || '—';
-            td.appendChild(badge);
-          }
-        } else if (colKey === 'env') {
-          if (isEditing) {
-            td.appendChild(createEditorForColumn(node, colKey, ENV_OPTIONS));
-          } else {
-            const badge = document.createElement('span');
-            badge.className = getEnvBadgeClass(node.env);
-            badge.textContent = node.env || '—';
-            td.appendChild(badge);
-          }
-        } else {
-          if (isEditing) {
-            td.appendChild(createEditorForColumn(node, colKey));
-          } else {
-            td.classList.add('text-muted');
-            if (isFreeform) td.classList.add('cell-wrap');
-            const textWrap = document.createElement('div');
-            textWrap.className = 'cell-text-wrap';
-            textWrap.textContent = node[colKey] || '';
-            td.appendChild(textWrap);
-          }
-        }
-
-        if (violation && !isEditing) {
-          const dot = document.createElement('span');
-          dot.className = 'cell-warn-dot';
-          dot.title = violation;
-          td.appendChild(dot);
-        }
-
-        const rowHandle = document.createElement('div');
-        rowHandle.className = 'row-resize-handle';
-        rowHandle.dataset.resizeRow = nodeIdStr;
-        rowHandle.title = 'Drag to resize row; double-click to auto-fit';
-        rowHandle.addEventListener('pointerdown', (e) => startRowResize(e, tr, rowHandle, nodeIdStr));
-        rowHandle.addEventListener('mousedown', (e) => startRowResize(e, tr, rowHandle, nodeIdStr));
-        rowHandle.addEventListener('click', (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-        });
-        rowHandle.addEventListener('dblclick', (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          autoFitRow(nodeIdStr);
-        });
-        td.appendChild(rowHandle);
-
-        tr.appendChild(td);
+        tr.classList.remove('row-exiting');
       }
 
-      fragment.appendChild(tr);
+      tr.className = `tree-row${node.id === activeNodeId ? ' row-selected' : ''}${isAncestorOnly ? ' ancestor-only' : ''}${hasCustomH ? ' row-custom-height' : ''}${effH >= ROW_WRAP_THRESHOLD_PX ? ' row-tall' : ''}`;
+      tr.style.setProperty('--effective-row-height', `${effH}px`);
+
+      // Index existing <td>s by colKey and drop hidden/removed columns
+      const tdByKey = new Map();
+      Array.from(tr.children).forEach(td => {
+        const key = td.dataset.colKey;
+        if (!key || !visKeySet.has(key)) td.remove();
+        else tdByKey.set(key, td);
+      });
+
+      let cellCursor = tr.firstElementChild;
+      for (const col of visCols) {
+        const colKey = col.key;
+        let td = tdByKey.get(colKey);
+        if (!td) {
+          td = buildCellElement(colKey);
+        }
+        const isCellActive = node.id === activeNodeId && activeCol === colKey;
+        const isEditing = Boolean(editingCell && editingCell.id === node.id && editingCell.col === colKey);
+        const violation = validateCell(node, colKey);
+        patchCellContent(td, tr, row, col, isEditing, isCellActive, violation, hasCustomH);
+
+        if (td !== cellCursor) {
+          tr.insertBefore(td, cellCursor);
+        } else {
+          cellCursor = cellCursor.nextElementSibling;
+        }
+      }
+
+      orderedRows.push({ tr, id: nodeIdStr, isNew });
     }
 
-    tbody.innerHTML = '';
-    tbody.appendChild(fragment);
+    // Reorder surviving / insert new rows into tbody with minimal DOM moves
+    let refNode = tbody.firstElementChild;
+    while (refNode && refNode.classList.contains('row-exiting')) {
+      refNode = refNode.nextElementSibling;
+    }
+    for (const item of orderedRows) {
+      if (item.tr !== refNode) {
+        tbody.insertBefore(item.tr, refNode);
+      } else {
+        refNode = refNode.nextElementSibling;
+        while (refNode && refNode.classList.contains('row-exiting')) {
+          refNode = refNode.nextElementSibling;
+        }
+      }
+    }
+
+    // Play FLIP on moved surviving rows & enter transitions on inserted rows
+    if (allowAnim) {
+      for (const item of orderedRows) {
+        if (item.isNew) continue;
+        const oldTop = firstTops.get(item.id);
+        if (oldTop === undefined) continue;
+        const deltaY = oldTop - item.tr.getBoundingClientRect().top;
+        if (Math.abs(deltaY) >= 2 && typeof item.tr.animate === 'function') {
+          item.tr._flipAnim = item.tr.animate(
+            [{ transform: `translateY(${deltaY}px)` }, { transform: 'translateY(0)' }],
+            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      }
+      if (lastRenderedRowCount > 0 && newlyInserted.length > 0 && newlyInserted.length <= 40) {
+        for (const tr of newlyInserted) {
+          if (typeof tr.animate !== 'function') continue;
+          const insertMeta = pendingInsertMeta.get(tr.dataset.id);
+          tr.animate(
+            [
+              { opacity: 0, transform: 'translateY(-6px)' },
+              { opacity: 1, transform: 'translateY(0)' }
+            ],
+            { duration: 200, easing: 'ease-out' }
+          );
+          if (insertMeta) flashRowByMeta(tr, insertMeta);
+        }
+      }
+    }
+    pendingInsertMeta.clear();
+    lastRenderedRowCount = visibleRowsCache.length;
+
     updatePeerHighlights();
 
     if (editingCell) {
       const input = tbody.querySelector('.cell-input');
-      if (input) {
+      if (input && document.activeElement !== input) {
         requestAnimationFrame(() => {
           input.focus();
           if (input.tagName === 'INPUT' && input.type === 'text' && typeof input.select === 'function') {
@@ -5105,11 +6186,11 @@
       const nextVal = textarea.value.replace(/\r\n/g, '\n').trim();
       if (node[col] !== nextVal) {
         node[col] = nextVal;
+        lastLocalEditKey = `${activeSheetId}|${node.id}|${col}`;
         sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col, value: nextVal });
       }
       editingCell = null;
-      flushPendingRemoteRenders();
-      render();
+      if (!flushPendingRemoteRenders()) render();
     };
 
     textarea.addEventListener('keydown', (e) => {
@@ -5154,11 +6235,11 @@
       const nextVal = input.value.trim();
       if (node[col] !== nextVal) {
         node[col] = nextVal;
+        lastLocalEditKey = `${activeSheetId}|${node.id}|${col}`;
         sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col, value: nextVal });
       }
       editingCell = null;
-      flushPendingRemoteRenders();
-      render();
+      if (!flushPendingRemoteRenders()) render();
     };
 
     input.addEventListener('keydown', (e) => {
@@ -5212,11 +6293,11 @@
       done = true;
       if (node[col] !== select.value) {
         node[col] = select.value;
+        lastLocalEditKey = `${activeSheetId}|${node.id}|${col}`;
         sendOp({ op: 'SET_CELL', sheetId: activeSheetId, nodeId: node.id, col, value: select.value });
       }
       editingCell = null;
-      flushPendingRemoteRenders();
-      render();
+      if (!flushPendingRemoteRenders()) render();
     };
 
     select.addEventListener('change', finish);
@@ -5621,7 +6702,8 @@
   // =========================================================================
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const currentDocId = (pathParts[0] === 'doc' && pathParts[1]) ? decodeURIComponent(pathParts[1]) : 'default';
-  const myUserName = 'User-' + Math.floor(100 + Math.random() * 900);
+  const defaultRandomUserName = 'User-' + Math.floor(100 + Math.random() * 900);
+  let myUserName = readStoredAlias() || defaultRandomUserName;
   let ws = null;
   let peerCount = 1;
   let pendingGridRender = false;
@@ -5780,42 +6862,158 @@
       pendingSheetsRender = false;
       renderSheetsBar();
     }
+    let rendered = false;
     if (pendingGridRender) {
       pendingGridRender = false;
+      render();
+      rendered = true;
+    }
+    if (queuedRemoteFlashes.length > 0 && !editingCell && !editingSheetId) {
+      const toReplay = queuedRemoteFlashes.splice(0, queuedRemoteFlashes.length);
+      replayCellAndRowFlashes(toReplay, lastLocalEditKey);
+    }
+    lastLocalEditKey = null;
+    return rendered;
+  }
+
+  function replayCellAndRowFlashes(flashItems, skipCellKey) {
+    if (!canFlashCells() || flashItems.length === 0) return;
+    const tbody = document.getElementById('gridBody');
+    if (!tbody) return;
+    const seen = new Set();
+    for (const item of flashItems) {
+      if (!item || item.sheetId !== activeSheetId) continue;
+      if (item.kind === 'cell') {
+        const key = `${item.sheetId}|${item.nodeId}|${item.col}`;
+        if (key === skipCellKey || seen.has(key)) continue;
+        seen.add(key);
+        const tr = tbody.querySelector(`tr.tree-row[data-id="${CSS.escape(String(item.nodeId))}"]`);
+        const td = tr && tr.querySelector(`td[data-col-key="${CSS.escape(String(item.col))}"]`);
+        if (td) flashCellByMeta(td, item.meta);
+      } else if (item.kind === 'row') {
+        const key = `row:${item.nodeId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const tr = tbody.querySelector(`tr.tree-row[data-id="${CSS.escape(String(item.nodeId))}"]`);
+        if (tr) flashRowByMeta(tr, item.meta);
+      }
     }
   }
 
-  function applyRemoteMutation(msg) {
+  function enqueueRemoteMutation(msg) {
+    if (document.hidden) {
+      const res = applyRemoteMutation(msg, true);
+      if (res) {
+        if (res.needGrid) pendingGridRender = true;
+        if (res.needSheets) pendingSheetsRender = true;
+      }
+      return;
+    }
+    remoteOpQueue.push(msg);
+    if (remoteFlushRaf === null) {
+      remoteFlushRaf = requestAnimationFrame(flushRemoteOpQueue);
+    }
+  }
+
+  function flushRemoteOpQueue() {
+    remoteFlushRaf = null;
+    if (remoteOpQueue.length === 0) return;
+    const batch = remoteOpQueue.splice(0, remoteOpQueue.length);
+    let needGrid = false;
+    let needSheets = false;
+    let burstCount = batch.length;
+    let toastMeta = null;
+    const flashes = [];
+
+    for (const msg of batch) {
+      if (msg.meta) {
+        if (typeof msg.meta.batchSize === 'number' && msg.meta.batchSize > burstCount) {
+          burstCount = msg.meta.batchSize;
+        }
+        toastMeta = msg.meta;
+      }
+      const res = applyRemoteMutation(msg, true);
+      if (res) {
+        if (res.needGrid) needGrid = true;
+        if (res.needSheets) needSheets = true;
+        if (res.flash) flashes.push(res.flash);
+      }
+    }
+
+    if (editingCell || editingSheetId) {
+      if (needGrid) pendingGridRender = true;
+      if (needSheets) pendingSheetsRender = true;
+      for (const f of flashes) queuedRemoteFlashes.push(f);
+      return;
+    }
+
+    if (needSheets) renderSheetsBar();
+    if (needGrid) {
+      const prevSuppress = suppressFlipForBurst;
+      suppressFlipForBurst = burstCount > 5;
+      try {
+        render();
+      } finally {
+        suppressFlipForBurst = prevSuppress;
+      }
+    }
+
+    if (flashes.length > 0) {
+      replayCellAndRowFlashes(flashes, null);
+    }
+
+    if (burstCount >= 3 && toastMeta && toastMeta.user) {
+      const prefix = toastMeta.source === 'mcp' ? '✦ ' : '';
+      showToast(`${prefix}${toastMeta.user} updated ${burstCount} items`);
+    }
+  }
+
+  function applyRemoteMutation(msg, deferRender = false) {
     const op = msg.op;
+    const outcome = { needGrid: false, needSheets: false, flash: null };
+    const finish = () => {
+      if (!deferRender) {
+        if (outcome.needGrid || outcome.needSheets) {
+          scheduleOrRunRender(outcome.needGrid, outcome.needSheets);
+        }
+        if (outcome.flash && !editingCell && !editingSheetId) {
+          replayCellAndRowFlashes([outcome.flash], null);
+        }
+      }
+      return outcome;
+    };
 
     if (op === 'ADD_SHEET' && msg.sheet) {
       const sid = String(msg.sheet.id);
-      if (sheets.some(s => s.id === sid)) return;
+      if (sheets.some(s => s.id === sid)) return outcome;
       sheets.push({
         id: sid,
         name: msg.sheet.name || 'Sheet',
         state: hydrateSheetFromRemote(msg.sheet, null)
       });
       nextSheetId = Math.max(nextSheetId, sheets.length + 1);
-      scheduleOrRunRender(false, true);
-      return;
+      outcome.needSheets = true;
+      return finish();
     }
 
     if (op === 'RENAME_SHEET') {
       const target = sheets.find(s => s.id === String(msg.sheetId));
       if (target && msg.name) {
         target.name = msg.name;
-        scheduleOrRunRender(false, true);
+        outcome.needSheets = true;
       }
-      return;
+      return finish();
     }
 
     if (op === 'DELETE_SHEET') {
-      if (sheets.length <= 1) return;
+      if (sheets.length <= 1) return outcome;
       const sid = String(msg.sheetId);
       const idx = sheets.findIndex(s => s.id === sid);
-      if (idx === -1) return;
+      if (idx === -1) return outcome;
       sheets.splice(idx, 1);
+      for (const [cid, peer] of Array.from(remotePeers.entries())) {
+        if (peer.sheetId === sid) removeRemotePeer(cid);
+      }
       if (activeSheetId === sid) {
         const next = sheets[Math.max(0, idx - 1)];
         activeSheetId = next.id;
@@ -5823,16 +7021,16 @@
         render();
         renderSheetsBar();
       } else {
-        scheduleOrRunRender(false, true);
+        outcome.needSheets = true;
       }
-      return;
+      return finish();
     }
 
     // Sheet-scoped operations
     const sid = String(msg.sheetId || '');
     const isCurrent = sid === activeSheetId;
     const targetSheet = sheets.find(s => s.id === sid);
-    if (!targetSheet) return;
+    if (!targetSheet) return outcome;
 
     const st = isCurrent ? {
       nodes, COLUMNS, COL_KEYS, columnSchemas, columnFilters, rowHeights
@@ -5843,11 +7041,14 @@
       const n = st.nodes.find(item => String(item.id) === nid);
       if (n && msg.col) {
         n[msg.col] = msg.value ?? '';
-        if (isCurrent) scheduleOrRunRender(true, false);
+        if (isCurrent) {
+          outcome.needGrid = true;
+          outcome.flash = { kind: 'cell', sheetId: sid, nodeId: nid, col: String(msg.col), meta: msg.meta || null };
+        }
       }
     } else if (op === 'INSERT_NODE' && msg.node) {
       const incoming = normalizeIncomingNode(msg.node, null);
-      if (st.nodes.some(item => String(item.id) === incoming.id)) return;
+      if (st.nodes.some(item => String(item.id) === incoming.id)) return outcome;
       const afterId = msg.afterNodeId ? String(msg.afterNodeId) : null;
       if (!afterId) {
         st.nodes.push(incoming);
@@ -5857,8 +7058,10 @@
         else st.nodes.push(incoming);
       }
       if (isCurrent) {
+        if (msg.meta) pendingInsertMeta.set(incoming.id, msg.meta);
         invalidateTreeIndex();
-        scheduleOrRunRender(true, false);
+        outcome.needGrid = true;
+        outcome.flash = { kind: 'row', sheetId: sid, nodeId: incoming.id, meta: msg.meta || null };
       }
     } else if (op === 'SET_PARENT') {
       const nid = String(msg.nodeId);
@@ -5873,7 +7076,7 @@
         }
         if (isCurrent) {
           invalidateTreeIndex();
-          scheduleOrRunRender(true, false);
+          outcome.needGrid = true;
         }
       }
     } else if (op === 'SWAP_NODES') {
@@ -5887,11 +7090,17 @@
         st.nodes[idxB] = tmp;
         if (isCurrent) {
           invalidateTreeIndex();
-          scheduleOrRunRender(true, false);
+          outcome.needGrid = true;
         }
       }
     } else if (op === 'DELETE_NODES' && Array.isArray(msg.nodeIds)) {
       const delSet = new Set(msg.nodeIds.map(String));
+      // Prune remote peer cursors anchored to deleted rows (EC-VIS-09)
+      for (const [cid, peer] of Array.from(remotePeers.entries())) {
+        if (peer.sheetId === sid && peer.nodeId && delSet.has(peer.nodeId)) {
+          removeRemotePeer(cid);
+        }
+      }
       const filteredNodes = st.nodes.filter(item => !delSet.has(String(item.id)));
       if (isCurrent) {
         nodes = filteredNodes;
@@ -5901,7 +7110,7 @@
           activeNodeId = nodes.length > 0 ? nodes[0].id : null;
         }
         syncResetAllRowHeightsButton();
-        scheduleOrRunRender(true, false);
+        outcome.needGrid = true;
       } else {
         targetSheet.state.nodes = filteredNodes;
         if (targetSheet.state.rowHeights) {
@@ -5943,7 +7152,7 @@
           renderColumnsList();
         }
         syncResetAllRowHeightsButton();
-        scheduleOrRunRender(true, false);
+        outcome.needGrid = true;
       } else {
         for (const k of removedKeySet) {
           delete targetSheet.state.columnFilters[k];
@@ -5988,7 +7197,7 @@
         if (document.getElementById('columnsPopover').classList.contains('open')) {
           renderColumnsList();
         }
-        scheduleOrRunRender(true, false);
+        outcome.needGrid = true;
       } else {
         targetSheet.state.COLUMNS = reordered;
         targetSheet.state.COL_KEYS = reordered.map(c => c.key);
@@ -5999,33 +7208,33 @@
       if (msg.heightPx === null || msg.heightPx === undefined) {
         delete targetRh[nid];
       } else if (typeof msg.heightPx === 'number' && Number.isFinite(msg.heightPx) && Number.isInteger(msg.heightPx)) {
-        if (!st.nodes.some(n => String(n.id) === nid)) return;
+        if (!st.nodes.some(n => String(n.id) === nid)) return outcome;
         targetRh[nid] = clampRowHeightPx(msg.heightPx);
       } else {
-        return;
+        return outcome;
       }
       if (isCurrent) {
         syncResetAllRowHeightsButton();
         if (editingCell) {
           const hasCustom = Object.prototype.hasOwnProperty.call(rowHeights, nid);
           const effH = hasCustom ? clampRowHeightPx(rowHeights[nid]) : localDensity;
-          const tr = Array.from(document.querySelectorAll('#gridBody tr.tree-row')).find(r => r.dataset.id === nid);
+          const tr = Array.from(document.querySelectorAll('#gridBody tr.tree-row:not(.row-exiting)')).find(r => r.dataset.id === nid);
           if (tr) {
             tr.style.setProperty('--effective-row-height', `${effH}px`);
             tr.classList.toggle('row-custom-height', hasCustom);
             tr.classList.toggle('row-tall', effH >= ROW_WRAP_THRESHOLD_PX);
-            updatePeerHighlights();
+            schedulePeerOverlayRefresh();
           }
           pendingGridRender = true;
         } else {
-          scheduleOrRunRender(true, false);
+          outcome.needGrid = true;
         }
       }
     } else if (op === 'CLEAR_ROW_HEIGHTS') {
       if (isCurrent) {
         rowHeights = {};
         syncResetAllRowHeightsButton();
-        scheduleOrRunRender(true, false);
+        outcome.needGrid = true;
       } else {
         targetSheet.state.rowHeights = {};
       }
@@ -6034,8 +7243,9 @@
         ...msg.schema,
         enumOptions: [...(msg.schema.enumOptions || [])]
       };
-      if (isCurrent) scheduleOrRunRender(true, false);
+      if (isCurrent) outcome.needGrid = true;
     }
+    return finish();
   }
 
   function updateCollabBadge(online) {
@@ -6057,16 +7267,39 @@
     }
   }
 
-  function sendCursor() {
+  function sendCursorNow() {
     if (ws && ws.readyState === WebSocket.OPEN && activeNodeId !== null) {
       ws.send(JSON.stringify({
         op: 'CURSOR',
         user: myUserName,
+        source: 'ws',
         sheetId: activeSheetId,
         nodeId: String(activeNodeId),
         col: activeCol
       }));
     }
+  }
+
+  function sendCursor(immediate = false) {
+    if (immediate) {
+      clearTimeout(cursorSendTimer);
+      cursorSendTimer = null;
+      pendingCursorSend = false;
+      sendCursorNow();
+      return;
+    }
+    if (cursorSendTimer !== null) {
+      pendingCursorSend = true;
+      return;
+    }
+    sendCursorNow();
+    cursorSendTimer = setTimeout(() => {
+      cursorSendTimer = null;
+      if (pendingCursorSend) {
+        pendingCursorSend = false;
+        sendCursorNow();
+      }
+    }, CURSOR_THROTTLE_MS);
   }
 
   function connectWebSocket() {
@@ -6082,7 +7315,7 @@
 
     ws.addEventListener('open', () => {
       updateCollabBadge(true);
-      sendCursor();
+      sendCursor(true);
     });
 
     ws.addEventListener('message', (event) => {
@@ -6099,26 +7332,23 @@
         } else {
           sendOp({ op: 'INIT_SEED', state: serializeSharedDoc() });
         }
-        sendCursor();
+        sendCursor(true);
       } else if (msg.op === 'SYNC_FULL' && msg.state) {
         applyFullRemoteDoc(msg.state);
       } else if (msg.op === 'CURSOR' && msg.clientId) {
-        remotePeers.set(msg.clientId, msg);
-        updatePeerHighlights();
+        upsertRemotePeer(msg);
       } else if (msg.op === 'PEER_LEFT' && msg.clientId) {
-        remotePeers.delete(msg.clientId);
-        updatePeerHighlights();
+        removeRemotePeer(String(msg.clientId));
       } else if (msg.op === 'PEERS') {
         peerCount = msg.count || 1;
         updateCollabBadge(true);
       } else {
-        applyRemoteMutation(msg);
+        enqueueRemoteMutation(msg);
       }
     });
 
     ws.addEventListener('close', () => {
-      remotePeers.clear();
-      updatePeerHighlights();
+      clearAllRemotePeers();
       updateCollabBadge(false);
       setTimeout(connectWebSocket, 1800);
     });
@@ -6438,6 +7668,215 @@
   }
 
   // =========================================================================
+  // 6F. MOTION PREFERENCE & HUMAN ALIAS CONTROLLERS (SPEC-UI-VIS-001 D7, D9)
+  // =========================================================================
+  function readStoredMotionPreference() {
+    try {
+      const raw = window.localStorage.getItem(MOTION_STORAGE_KEY);
+      return (raw === 'system' || raw === 'full' || raw === 'reduced') ? raw : 'system';
+    } catch (_) {
+      return 'system';
+    }
+  }
+
+  function resolveMotionPreference(pref) {
+    if (pref === 'full' || pref === 'reduced') return pref;
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return 'reduced';
+      }
+    } catch (_) {}
+    return 'full';
+  }
+
+  function syncMotionUI(pref) {
+    const badge = document.getElementById('motionValueBadge');
+    if (badge) {
+      badge.textContent = pref === 'full' ? 'Full' : (pref === 'reduced' ? 'Reduced' : 'System');
+    }
+    document.querySelectorAll('#viewMenuMotionSection .motion-seg-btn').forEach(btn => {
+      const active = btn.dataset.motionPref === pref;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function applyMotionPreference(pref, persist) {
+    const normalized = (pref === 'full' || pref === 'reduced' || pref === 'system') ? pref : 'system';
+    currentMotionPref = normalized;
+    currentMotionResolved = resolveMotionPreference(normalized);
+    document.documentElement.dataset.motion = currentMotionResolved;
+    if (persist) {
+      try {
+        window.localStorage.setItem(MOTION_STORAGE_KEY, normalized);
+      } catch (_) {}
+    }
+    syncMotionUI(normalized);
+  }
+
+  function initMotionController() {
+    applyMotionPreference(readStoredMotionPreference(), false);
+    document.querySelectorAll('#viewMenuMotionSection .motion-seg-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyMotionPreference(btn.dataset.motionPref, true);
+      });
+    });
+    try {
+      if (typeof window.matchMedia === 'function') {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const onChange = () => {
+          if (currentMotionPref === 'system') applyMotionPreference('system', false);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+      }
+    } catch (_) {}
+    window.addEventListener('storage', (e) => {
+      if (e.key !== MOTION_STORAGE_KEY && e.key !== null) return;
+      applyMotionPreference(readStoredMotionPreference(), false);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (remoteOpQueue.length > 0) flushRemoteOpQueue();
+        if (!editingCell && !editingSheetId && (pendingGridRender || pendingSheetsRender)) {
+          flushPendingRemoteRenders();
+        }
+      }
+      schedulePeerOverlayRefresh();
+    });
+  }
+
+  function isDisallowedAliasChar(ch) {
+    const code = ch.codePointAt(0);
+    if (code === undefined) return false;
+    return code <= 0x1F || code === 0x7F || (code >= 0x80 && code <= 0x9F) || /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/.test(ch);
+  }
+
+  function validateHumanAlias(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return { ok: true, value: '' };
+    const chars = Array.from(trimmed);
+    if (chars.length > MAX_ALIAS_LEN) {
+      return { ok: false, error: `Max ${MAX_ALIAS_LEN} characters.` };
+    }
+    if (chars.some(isDisallowedAliasChar)) {
+      return { ok: false, error: 'Remove control/non-printable characters.' };
+    }
+    return { ok: true, value: trimmed };
+  }
+
+  function readStoredAlias() {
+    try {
+      const raw = window.localStorage.getItem(ALIAS_STORAGE_KEY);
+      const res = validateHumanAlias(raw);
+      return (res.ok && res.value) ? res.value : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function syncUserAliasChip() {
+    const lbl = document.getElementById('userAliasLabel');
+    if (lbl) lbl.textContent = myUserName;
+  }
+
+  function closeUserAliasPopover() {
+    const pop = document.getElementById('userAliasPopover');
+    const btn = document.getElementById('btnUserAlias');
+    if (pop) pop.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openUserAliasPopover(anchorBtn) {
+    const pop = document.getElementById('userAliasPopover');
+    const input = document.getElementById('userAliasInput');
+    const hint = document.getElementById('userAliasHint');
+    if (!pop || !input) return;
+    if (pop.classList.contains('open')) {
+      closeUserAliasPopover();
+      return;
+    }
+    closeFilterPopover();
+    closeViewMenuPopover(false);
+    document.getElementById('columnsPopover').classList.remove('open');
+    input.value = readStoredAlias();
+    if (hint) {
+      hint.textContent = '1–24 printable chars. Blank resets to random.';
+      hint.classList.remove('error');
+    }
+    pop.classList.add('open');
+    anchorBtn.setAttribute('aria-expanded', 'true');
+    const rect = anchorBtn.getBoundingClientRect();
+    const popW = pop.offsetWidth || 248;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - popW - 8));
+    pop.style.left = `${left}px`;
+    pop.style.top = `${rect.bottom + 6}px`;
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+  }
+
+  function saveUserAlias(rawValue) {
+    const input = document.getElementById('userAliasInput');
+    const hint = document.getElementById('userAliasHint');
+    const res = validateHumanAlias(rawValue);
+    if (!res.ok) {
+      if (hint) {
+        hint.textContent = res.error;
+        hint.classList.add('error');
+      }
+      if (input) input.focus();
+      return;
+    }
+    try {
+      if (res.value) window.localStorage.setItem(ALIAS_STORAGE_KEY, res.value);
+      else window.localStorage.removeItem(ALIAS_STORAGE_KEY);
+    } catch (_) {}
+    myUserName = res.value || defaultRandomUserName;
+    syncUserAliasChip();
+    sendCursor(true);
+    closeUserAliasPopover();
+    showToast(res.value ? `Display name set to "${res.value}"` : `Display name reset to ${myUserName}`);
+  }
+
+  function initUserAliasController() {
+    syncUserAliasChip();
+    const btn = document.getElementById('btnUserAlias');
+    const input = document.getElementById('userAliasInput');
+    const saveBtn = document.getElementById('btnAliasSave');
+    const resetBtn = document.getElementById('btnAliasReset');
+    const cancelBtn = document.getElementById('btnAliasCancel');
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openUserAliasPopover(btn);
+      });
+    }
+    if (saveBtn) saveBtn.addEventListener('click', () => saveUserAlias(input ? input.value : ''));
+    if (resetBtn) resetBtn.addEventListener('click', () => saveUserAlias(''));
+    if (cancelBtn) cancelBtn.addEventListener('click', closeUserAliasPopover);
+    if (input) {
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveUserAlias(input.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeUserAliasPopover();
+        }
+      });
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key !== ALIAS_STORAGE_KEY && e.key !== null) return;
+      myUserName = readStoredAlias() || defaultRandomUserName;
+      syncUserAliasChip();
+      sendCursor(true);
+    });
+  }
+
+  // =========================================================================
   // 7. EVENT WIRING & BOOTSTRAP
   // =========================================================================
   document.getElementById('btnColumns').addEventListener('click', (e) => {
@@ -6568,6 +8007,10 @@
     if (viewPop.classList.contains('open') && !viewPop.contains(e.target) && !e.target.closest('#btnViewMenu')) {
       closeViewMenuPopover(false);
     }
+    const aliasPop = document.getElementById('userAliasPopover');
+    if (aliasPop && aliasPop.classList.contains('open') && !aliasPop.contains(e.target) && !e.target.closest('#btnUserAlias')) {
+      closeUserAliasPopover();
+    }
   });
 
   window.addEventListener('keydown', (e) => {
@@ -6578,6 +8021,11 @@
     }
     if (e.key === 'Escape' && isViewMenuOpen()) {
       closeViewMenuPopover(true);
+      return;
+    }
+    const aliasPopEl = document.getElementById('userAliasPopover');
+    if (e.key === 'Escape' && aliasPopEl && aliasPopEl.classList.contains('open')) {
+      closeUserAliasPopover();
       return;
     }
     if (e.key === 'Escape' && openFilterCol !== null) {
@@ -6640,9 +8088,18 @@
     }
   });
 
+  // Keep floating cursor overlays aligned during scroll & viewport resize
+  const gridWrapperEl = document.getElementById('gridWrapper');
+  if (gridWrapperEl) {
+    gridWrapperEl.addEventListener('scroll', schedulePeerOverlayRefresh, { passive: true });
+  }
+  window.addEventListener('resize', schedulePeerOverlayRefresh, { passive: true });
+
   // Initial render & optional live socket connection
   initThemeController();
+  initMotionController();
   initDensityController();
+  initUserAliasController();
   render();
   renderSheetsBar();
   connectWebSocket();

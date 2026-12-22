@@ -6,10 +6,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
+import com.yggdrasil.document.model.presence.BroadcastMeta;
+import com.yggdrasil.document.model.presence.CursorTarget;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.persistence.SqliteDocStore;
 import com.yggdrasil.document.persistence.SqliteDocStore.DocumentRecord;
+import com.yggdrasil.document.presence.PresenceEmitter;
+import com.yggdrasil.document.presence.PresenceFrameFactory;
 import com.yggdrasil.document.state.error.DocLookupSupport;
 import com.yggdrasil.error.code.ErrorCode;
 import com.yggdrasil.error.exception.CorruptDocumentException;
@@ -59,6 +64,8 @@ public class DocRoomCoordinator {
     private final DocRoomEngine engine;
     private final ObjectMapper mapper;
     private final ObjectProvider<DocRoomBroadcaster> broadcasterProvider;
+    private final PresenceFrameFactory presenceFrames;
+    private final PresenceEmitter presenceEmitter;
     private final ReentrantLock[] stripedLocks;
     private final ConcurrentHashMap<String, CachedDoc> roomStates = new ConcurrentHashMap<>();
 
@@ -66,12 +73,16 @@ public class DocRoomCoordinator {
             SqliteDocStore store,
             DocRoomEngine engine,
             ObjectMapper mapper,
-            ObjectProvider<DocRoomBroadcaster> broadcasterProvider
+            ObjectProvider<DocRoomBroadcaster> broadcasterProvider,
+            PresenceFrameFactory presenceFrames,
+            PresenceEmitter presenceEmitter
     ) {
         this.store = store;
         this.engine = engine;
         this.mapper = mapper;
         this.broadcasterProvider = broadcasterProvider;
+        this.presenceFrames = presenceFrames;
+        this.presenceEmitter = presenceEmitter;
         this.stripedLocks = new ReentrantLock[LOCK_STRIPES];
         for (int i = 0; i < LOCK_STRIPES; i++) {
             this.stripedLocks[i] = new ReentrantLock();
@@ -142,13 +153,14 @@ public class DocRoomCoordinator {
             String docId,
             String opLabel,
             @Nullable Long expectedRevision,
-            String actor,
+            PresenceActor actor,
             DocMutator mutator
     ) {
         long start = System.currentTimeMillis();
         engine.validateDocId(docId);
         PendingBroadcast pending;
         ServiceResult result;
+        @Nullable CursorTarget cursorTarget;
         ReentrantLock lock = lockFor(docId);
         lock.lock();
         try {
@@ -156,15 +168,20 @@ public class DocRoomCoordinator {
             checkExpectedRevision(docId, current.revision(), expectedRevision);
             ObjectNode working = current.state().deepCopy();
             MutationOutcome outcome = mutator.apply(working);
-            long newRev = commitPayloads(docId, working, outcome.broadcastPayloads(), actor);
-            pending = new PendingBroadcast(docId, null, outcome.broadcastPayloads(), null, null);
+            long newRev = commitPayloads(docId, working, outcome.broadcastPayloads(), actor.auditActor());
+            List<String> broadcastPayloads = presenceFrames.enrichBroadcastPayloads(
+                    outcome.broadcastPayloads(), BroadcastMeta.single(actor)
+            );
+            pending = new PendingBroadcast(docId, null, broadcastPayloads, null, null);
+            cursorTarget = presenceFrames.extractCursorTarget(opLabel, outcome.resultEntry());
             result = new ServiceResult(docId, newRev, outcome.resultEntry(), outcome.warnings());
         } finally {
             lock.unlock();
         }
         dispatchBroadcast(pending);
+        presenceEmitter.emitMcpWriteCursor(docId, actor, opLabel, cursorTarget);
         log.info("op={} docId={} revision={} warnings={} actor={} durationMs={}",
-                opLabel, docId, result.revision(), result.warnings().size(), actor, System.currentTimeMillis() - start);
+                opLabel, docId, result.revision(), result.warnings().size(), actor.auditActor(), System.currentTimeMillis() - start);
         return result;
     }
 

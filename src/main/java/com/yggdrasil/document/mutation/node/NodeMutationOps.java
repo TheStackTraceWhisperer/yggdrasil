@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.hierarchy.TreeHierarchyAnalyzer;
 import com.yggdrasil.document.model.batch.BatchContext;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.mutation.node.guard.NodeRefValidator;
@@ -57,7 +58,7 @@ public class NodeMutationOps {
             @Nullable Object rawValue,
             boolean strictValidation,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "set_cell", expectedRevision, actor,
                 doc -> applySetCell(doc, docId, sheetId, nodeId, col, rawValue, strictValidation, BatchContext.empty()));
@@ -72,7 +73,7 @@ public class NodeMutationOps {
             @Nullable Map<String, @Nullable Object> cells,
             boolean strictValidation,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "insert_node", expectedRevision, actor,
                 doc -> applyInsertNode(doc, docId, sheetId, name, parentId, afterNodeId, cells, strictValidation, BatchContext.empty()));
@@ -84,7 +85,7 @@ public class NodeMutationOps {
             String nodeId,
             @Nullable String parentId,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "move_node", expectedRevision, actor,
                 doc -> applyMoveNode(doc, docId, sheetId, nodeId, parentId, BatchContext.empty()));
@@ -96,7 +97,7 @@ public class NodeMutationOps {
             String nodeIdA,
             String nodeIdB,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "swap_nodes", expectedRevision, actor,
                 doc -> applySwapNodes(doc, docId, sheetId, nodeIdA, nodeIdB, BatchContext.empty()));
@@ -109,7 +110,7 @@ public class NodeMutationOps {
             boolean cascade,
             @Nullable String orphanPolicy,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "delete_node", expectedRevision, actor,
                 doc -> applyDeleteNode(doc, docId, sheetId, nodeId, cascade, orphanPolicy, BatchContext.empty()));

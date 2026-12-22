@@ -4,9 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.persistence.SqliteDocStore;
+import com.yggdrasil.document.presence.PresenceEmitter;
+import com.yggdrasil.document.presence.PresenceFrameFactory;
 import com.yggdrasil.document.state.DocRoomCoordinator;
 import com.yggdrasil.document.ws.DocWsSyncService;
 import com.yggdrasil.websocket.broadcast.DocRoomBroadcaster;
+import com.yggdrasil.websocket.presence.WsSessionPresenceRegistry;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,9 +63,11 @@ class DocWebSocketHandlerTest {
         StaticListableBeanFactory bf = new StaticListableBeanFactory();
         ObjectProvider<DocRoomBroadcaster> broadcasterProvider = bf.getBeanProvider(DocRoomBroadcaster.class);
         DocRoomEngine engine = new DocRoomEngine();
-        DocRoomCoordinator coordinator = new DocRoomCoordinator(store, engine, mapper, broadcasterProvider);
-        DocWsSyncService wsSyncService = new DocWsSyncService(coordinator, store, engine, mapper);
-        handler = new DocWebSocketHandler(wsSyncService, mapper);
+        PresenceFrameFactory presenceFrames = new PresenceFrameFactory(mapper);
+        PresenceEmitter presenceEmitter = new PresenceEmitter(broadcasterProvider, presenceFrames);
+        DocRoomCoordinator coordinator = new DocRoomCoordinator(store, engine, mapper, broadcasterProvider, presenceFrames, presenceEmitter);
+        DocWsSyncService wsSyncService = new DocWsSyncService(coordinator, store, engine, mapper, presenceFrames);
+        handler = new DocWebSocketHandler(wsSyncService, mapper, new WsSessionPresenceRegistry());
         bf.addBean("handler", handler);
     }
 
@@ -107,22 +112,29 @@ class DocWebSocketHandlerTest {
         s1.sent.clear();
         s2.sent.clear();
         handler.handleTextMessage(s1, new TextMessage("""
-                {"op":"CURSOR","sheetId":"sheet-1","nodeId":"1","col":"name"}
+                {"op":"CURSOR","user":"Alice\\nBad","sheetId":"sheet-1","nodeId":"1","col":"name"}
                 """));
         assertThat(s1.sent).isEmpty();
         JsonNode cursorMsg = mapper.readTree(s2.sent.getLast());
         assertThat(cursorMsg.path("op").asText()).isEqualTo("CURSOR");
         assertThat(cursorMsg.path("clientId").asText()).isEqualTo("s1");
+        assertThat(cursorMsg.path("source").asText()).isEqualTo("ws");
+        assertThat(cursorMsg.path("user").asText()).isEqualTo("AliceBad");
 
         s2.sent.clear();
         handler.handleTextMessage(s1, new TextMessage("""
                 {"op":"SET_CELL","sheetId":"sheet-1","nodeId":"1","col":"name","value":"Updated"}
                 """));
-        assertThat(mapper.readTree(s2.sent.getLast()).path("value").asText()).isEqualTo("Updated");
+        JsonNode setCellBroadcast = mapper.readTree(s2.sent.getLast());
+        assertThat(setCellBroadcast.path("value").asText()).isEqualTo("Updated");
+        assertThat(setCellBroadcast.path("meta").path("clientId").asText()).isEqualTo("s1");
+        assertThat(setCellBroadcast.path("meta").path("user").asText()).isEqualTo("AliceBad");
+        assertThat(setCellBroadcast.path("meta").path("source").asText()).isEqualTo("ws");
         assertThat(store.loadSnapshot("unit-room").orElseThrow()).contains("Updated");
         var history = store.getOpHistory("unit-room", 5, null, "ws");
         assertThat(history).isNotEmpty();
         assertThat(history.getFirst().actor()).isEqualTo("ws:s1");
+        assertThat(history.getFirst().payloadJson()).doesNotContain("\"meta\"");
 
         s2.sent.clear();
         handler.handleTextMessage(s1, new TextMessage("""

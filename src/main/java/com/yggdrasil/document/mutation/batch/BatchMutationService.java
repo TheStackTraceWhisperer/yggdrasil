@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.model.batch.BatchContext;
 import com.yggdrasil.document.model.batch.BatchOpInput;
+import com.yggdrasil.document.model.presence.BroadcastMeta;
+import com.yggdrasil.document.model.presence.CursorTarget;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.mutation.batch.args.BatchArgReader;
@@ -12,6 +15,8 @@ import com.yggdrasil.document.mutation.column.ColumnMutationOps;
 import com.yggdrasil.document.mutation.node.NodeMutationOps;
 import com.yggdrasil.document.mutation.node.RowHeightMutationOps;
 import com.yggdrasil.document.mutation.sheet.SheetMutationOps;
+import com.yggdrasil.document.presence.PresenceEmitter;
+import com.yggdrasil.document.presence.PresenceFrameFactory;
 import com.yggdrasil.document.state.DocRoomCoordinator;
 import com.yggdrasil.document.state.DocRoomCoordinator.CachedDoc;
 import com.yggdrasil.document.state.DocRoomCoordinator.PendingBroadcast;
@@ -27,6 +32,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -44,6 +50,8 @@ public class BatchMutationService {
     private final RowHeightMutationOps rowHeightOps;
     private final ColumnMutationOps columnOps;
     private final ObjectMapper mapper;
+    private final PresenceFrameFactory presenceFrames;
+    private final PresenceEmitter presenceEmitter;
 
     public BatchMutationService(
             DocRoomCoordinator coordinator,
@@ -52,7 +60,9 @@ public class BatchMutationService {
             NodeMutationOps nodeOps,
             RowHeightMutationOps rowHeightOps,
             ColumnMutationOps columnOps,
-            ObjectMapper mapper
+            ObjectMapper mapper,
+            PresenceFrameFactory presenceFrames,
+            PresenceEmitter presenceEmitter
     ) {
         this.coordinator = coordinator;
         this.engine = engine;
@@ -61,6 +71,8 @@ public class BatchMutationService {
         this.rowHeightOps = rowHeightOps;
         this.columnOps = columnOps;
         this.mapper = mapper;
+        this.presenceFrames = presenceFrames;
+        this.presenceEmitter = presenceEmitter;
     }
 
     public ServiceResult batchMutate(
@@ -68,7 +80,7 @@ public class BatchMutationService {
             @Nullable List<BatchOpInput> operations,
             boolean strictValidation,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         long start = System.currentTimeMillis();
         engine.validateDocId(docId);
@@ -76,26 +88,38 @@ public class BatchMutationService {
 
         PendingBroadcast pending;
         ServiceResult result;
+        @Nullable CursorTarget lastCursorTarget;
         ReentrantLock lock = coordinator.lockFor(docId);
         lock.lock();
         try {
             CachedDoc current = coordinator.getOrLoadDocRequired(docId);
             coordinator.checkExpectedRevision(docId, current.revision(), expectedRevision);
             ObjectNode working = current.state().deepCopy();
-            BatchRun run = executeAll(working, docId, validOps, strictValidation, actor, start);
-            long newRev = coordinator.commitPayloads(docId, working, run.broadcasts(), actor);
-            pending = new PendingBroadcast(docId, null, run.broadcasts(), null, null);
+            BatchRun run = executeAll(working, docId, validOps, strictValidation, actor.auditActor(), start);
+            long newRev = coordinator.commitPayloads(docId, working, run.broadcasts(), actor.auditActor());
+            String batchId = "b-" + UUID.randomUUID().toString().substring(0, 8);
+            List<String> broadcastPayloads = presenceFrames.enrichBroadcastPayloads(
+                    run.broadcasts(), BroadcastMeta.batch(actor, batchId, validOps.size())
+            );
+            pending = new PendingBroadcast(docId, null, broadcastPayloads, null, null);
+            lastCursorTarget = run.lastCursorTarget();
             result = new ServiceResult(docId, newRev, Map.of("operationCount", validOps.size(), "results", run.results()), run.warnings());
         } finally {
             lock.unlock();
         }
         coordinator.dispatchBroadcast(pending);
+        presenceEmitter.emitMcpWriteCursor(docId, actor, "batch_mutate", lastCursorTarget);
         log.info("op=batch_mutate docId={} ops={} revision={} warnings={} actor={} durationMs={}",
-                docId, validOps.size(), result.revision(), result.warnings().size(), actor, System.currentTimeMillis() - start);
+                docId, validOps.size(), result.revision(), result.warnings().size(), actor.auditActor(), System.currentTimeMillis() - start);
         return result;
     }
 
-    private record BatchRun(List<Map<String, Object>> results, List<ValidationWarning> warnings, List<String> broadcasts) {}
+    private record BatchRun(
+            List<Map<String, Object>> results,
+            List<ValidationWarning> warnings,
+            List<String> broadcasts,
+            @Nullable CursorTarget lastCursorTarget
+    ) {}
 
     private BatchRun executeAll(
             ObjectNode working,
@@ -109,6 +133,7 @@ public class BatchMutationService {
         List<Map<String, Object>> opResults = new ArrayList<>();
         List<ValidationWarning> warnings = new ArrayList<>();
         List<String> broadcasts = new ArrayList<>();
+        @Nullable CursorTarget lastCursorTarget = null;
 
         for (int i = 0; i < operations.size(); i++) {
             BatchOpInput item = operations.get(i);
@@ -120,13 +145,17 @@ public class BatchMutationService {
                     warnings.add(w.withOpIndex(i));
                 }
                 broadcasts.addAll(outcome.broadcastPayloads());
+                @Nullable CursorTarget candidate = presenceFrames.extractCursorTarget(tool, outcome.resultEntry());
+                if (candidate != null) {
+                    lastCursorTarget = candidate;
+                }
             } catch (DocServiceException ex) {
                 log.warn("op=batch_mutate docId={} failedIndex={} failedTool={} cause={} actor={} durationMs={}",
                         docId, i, tool, ex.getCode(), actor, System.currentTimeMillis() - startMs);
                 throw BatchArgReader.wrapBatchFailure(docId, i, tool, ex);
             }
         }
-        return new BatchRun(opResults, warnings, broadcasts);
+        return new BatchRun(opResults, warnings, broadcasts, lastCursorTarget);
     }
 
     private Map<String, Object> recordResult(int index, String tool, MutationOutcome outcome, BatchContext ctx) {

@@ -94,9 +94,10 @@ class McpStreamableHttpIT {
         HttpResponse<String> notifResp = sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
         assertThat(notifResp.statusCode()).isIn(200, 202, 204);
 
-        // 3. Verify all 21 tools, 3 resources/templates, and 3 prompts registered
+        // 3. Verify all 22 tools (including set_alias), 3 resources/templates, and 3 prompts registered
         JsonNode toolsList = parseMcpResponse(sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}").body());
-        assertThat(toolsList.path("result").path("tools")).hasSize(21);
+        assertThat(toolsList.path("result").path("tools")).hasSize(22);
+        assertThat(toolsList.path("result").path("tools")).extracting(t -> t.path("name").asText()).contains("set_alias");
 
         JsonNode resourcesList = parseMcpResponse(sendMcp(mcpUrl, sessionId, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\",\"params\":{}}").body());
         assertThat(resourcesList.path("result").path("resources")).hasSize(1);
@@ -226,19 +227,83 @@ class McpStreamableHttpIT {
         assertThat(batchRes.path("ok").asBoolean()).isTrue();
         assertThat(awaitMessage(wsQueue, m -> "REORDER_COLUMNS".equals(m.path("op").asText())).path("orderedKeys"))
                 .extracting(JsonNode::asText).containsExactlyElementsOf(batchOrder);
-        assertThat(awaitMessage(wsQueue, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText())).path("heightPx").asInt()).isEqualTo(88);
+        JsonNode batchHeightMsg = awaitMessage(wsQueue, m -> "SET_ROW_HEIGHT".equals(m.path("op").asText()));
+        assertThat(batchHeightMsg.path("heightPx").asInt()).isEqualTo(88);
+        assertThat(batchHeightMsg.path("meta").path("batchSize").asInt()).isEqualTo(2);
+        assertThat(batchHeightMsg.path("meta").path("batchId").asText()).startsWith("b-");
+        assertThat(awaitMessage(wsQueue, m -> "CURSOR".equals(m.path("op").asText()) && "batch_mutate".equals(m.path("action").asText())).path("ttlMs").asInt()).isEqualTo(4000);
 
-        // 8. search_nodes(onlyInvalid=true) finds the warning cell
+        // 8. search_nodes(onlyInvalid=true) emits viewing cursor & finds the warning cell
+        wsQueue.clear();
         JsonNode searchRes = callTool(mcpUrl, sessionId, 15, "search_nodes", Map.of(
                 "docId", "live-mcp-doc", "sheetId", sheetId, "onlyInvalid", true
         ));
         assertThat(searchRes.path("data").path("totalMatched").asInt()).isEqualTo(1);
+        JsonNode viewCursor = awaitMessage(wsQueue, m -> "CURSOR".equals(m.path("op").asText()));
+        assertThat(viewCursor.path("source").asText()).isEqualTo("mcp");
+        assertThat(viewCursor.path("action").asText()).isEqualTo("viewing");
+        assertThat(viewCursor.path("ttlMs").asInt()).isEqualTo(2500);
+        assertThat(viewCursor.path("clientId").asText()).isEqualTo("mcp:" + sessionId);
 
-        // 9. get_op_history attributes mcp actor
+        // 8b. set_alias validation, concurrent session isolation (EC-VIS-18), broadcast meta & doc_ops.actor
+        JsonNode badLenAlias = callTool(mcpUrl, sessionId, 30, "set_alias", Map.of("alias", "x".repeat(25)));
+        assertThat(badLenAlias.path("ok").asBoolean()).isFalse();
+        assertThat(badLenAlias.path("error").path("code").asText()).isEqualTo("INVALID_ARGUMENT");
+
+        JsonNode badCtrlAlias = callTool(mcpUrl, sessionId, 31, "set_alias", Map.of("alias", "bad\nalias"));
+        assertThat(badCtrlAlias.path("error").path("code").asText()).isEqualTo("INVALID_ARGUMENT");
+
+        HttpResponse<String> initResp2 = http.send(
+                HttpRequest.newBuilder(URI.create(mcpUrl))
+                        .header("Content-Type", "application/json")
+                        .header("Accept", "application/json, text/event-stream")
+                        .header("Origin", "http://localhost:" + port)
+                        .POST(HttpRequest.BodyPublishers.ofString("""
+                                {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcp-it-client","version":"1.0.0"}}}
+                                """))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        String sessionId2 = initResp2.headers().firstValue("Mcp-Session-Id").orElseThrow();
+        sendMcp(mcpUrl, sessionId2, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+
+        assertThat(callTool(mcpUrl, sessionId, 32, "set_alias", Map.of("alias", "alpha-agent")).path("data").path("effectiveActor").asText()).isEqualTo("mcp:alpha-agent");
+        assertThat(callTool(mcpUrl, sessionId2, 33, "set_alias", Map.of("alias", "beta-agent")).path("data").path("effectiveActor").asText()).isEqualTo("mcp:beta-agent");
+
+        wsQueue.clear();
+        callTool(mcpUrl, sessionId, 34, "set_cell", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "nodeId", nodeId, "col", "owner", "value", "Alpha"
+        ));
+        JsonNode alphaOp = awaitMessage(wsQueue, m -> "SET_CELL".equals(m.path("op").asText()));
+        assertThat(alphaOp.path("meta").path("user").asText()).isEqualTo("alpha-agent");
+        assertThat(alphaOp.path("meta").path("clientId").asText()).isEqualTo("mcp:" + sessionId);
+        JsonNode alphaCursor = awaitMessage(wsQueue, m -> "CURSOR".equals(m.path("op").asText()));
+        assertThat(alphaCursor.path("user").asText()).isEqualTo("alpha-agent");
+        assertThat(alphaCursor.path("action").asText()).isEqualTo("set_cell");
+        assertThat(alphaCursor.path("ttlMs").asInt()).isEqualTo(4000);
+
+        wsQueue.clear();
+        callTool(mcpUrl, sessionId2, 35, "get_sheet", Map.of(
+                "docId", "live-mcp-doc", "sheetId", sheetId, "rootNodeId", nodeId
+        ));
+        JsonNode betaCursor = awaitMessage(wsQueue, m -> "CURSOR".equals(m.path("op").asText()));
+        assertThat(betaCursor.path("clientId").asText()).isEqualTo("mcp:" + sessionId2);
+        assertThat(betaCursor.path("user").asText()).isEqualTo("beta-agent");
+        assertThat(betaCursor.path("action").asText()).isEqualTo("viewing");
+        assertThat(betaCursor.path("nodeId").asText()).isEqualTo(nodeId);
+        assertThat(betaCursor.path("ttlMs").asInt()).isEqualTo(2500);
+
+        // Reset alias back to default client name
+        Map<String, Object> clearAliasArgs = new LinkedHashMap<>();
+        clearAliasArgs.put("alias", null);
+        assertThat(callTool(mcpUrl, sessionId, 36, "set_alias", clearAliasArgs).path("data").path("effectiveActor").asText()).isEqualTo("mcp:mcp-it-client");
+
+        // 9. get_op_history attributes mcp alias actor and omits broadcast-only meta
         JsonNode histRes = callTool(mcpUrl, sessionId, 16, "get_op_history", Map.of(
                 "docId", "live-mcp-doc", "source", "mcp", "limit", 10
         ));
-        assertThat(histRes.path("data").path("operations").get(0).path("actor").asText()).isEqualTo("mcp:mcp-it-client");
+        assertThat(histRes.path("data").path("operations").get(0).path("actor").asText()).isEqualTo("mcp:alpha-agent");
+        assertThat(histRes.path("data").path("operations").get(0).path("payload").has("meta")).isFalse();
 
         // 10. Read resources
         JsonNode readDoc = parseMcpResponse(sendMcp(mcpUrl, sessionId, """

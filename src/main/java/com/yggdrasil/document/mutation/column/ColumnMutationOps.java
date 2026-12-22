@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.engine.op.LayoutBounds;
 import com.yggdrasil.document.model.batch.BatchContext;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.state.DocRoomCoordinator;
@@ -55,7 +56,7 @@ public class ColumnMutationOps {
             @Nullable String width,
             @Nullable JsonNode rawSchema,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "add_column", expectedRevision, actor,
                 doc -> applyAddColumn(doc, docId, sheetId, label, width, rawSchema, BatchContext.empty()));
@@ -68,7 +69,7 @@ public class ColumnMutationOps {
             @Nullable String label,
             @Nullable String width,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "update_column", expectedRevision, actor,
                 doc -> applyUpdateColumn(doc, docId, sheetId, colKey, label, width, BatchContext.empty()));
@@ -80,7 +81,7 @@ public class ColumnMutationOps {
             String colKey,
             boolean purgeCellData,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "remove_column", expectedRevision, actor,
                 doc -> applyRemoveColumn(doc, docId, sheetId, colKey, purgeCellData, BatchContext.empty()));
@@ -92,7 +93,7 @@ public class ColumnMutationOps {
             String colKey,
             @Nullable JsonNode rawSchema,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "set_column_schema", expectedRevision, actor,
                 doc -> applySetColumnSchema(doc, docId, sheetId, colKey, rawSchema, BatchContext.empty()));
@@ -103,7 +104,7 @@ public class ColumnMutationOps {
             String sheetId,
             @Nullable List<String> orderedKeys,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "reorder_columns", expectedRevision, actor,
                 doc -> applyReorderColumns(doc, docId, sheetId, orderedKeys, BatchContext.empty()));

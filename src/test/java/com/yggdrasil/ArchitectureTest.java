@@ -25,7 +25,8 @@ public class ArchitectureTest {
                             "..document.engine..",
                             "..document.template..",
                             "..document.hierarchy..",
-                            "..document.validation.."
+                            "..document.validation..",
+                            "..document.model.."
                     )
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "..mcp..",

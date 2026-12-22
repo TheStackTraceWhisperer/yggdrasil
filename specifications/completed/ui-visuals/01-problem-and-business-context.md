@@ -1,12 +1,12 @@
 # 01 — Problem & Business Context
 
-> **Status:** Draft — Ready for Review & Sign-Off (`SPEC-UI-VIS-001`, `1.0.0-draft`). All decisions (`D1`–`D9`) are resolved; awaiting implementation sign-off.
+> **Status:** Delivered (`2026-12-21`) (`SPEC-UI-VIS-001`, `1.0.0`). All decisions (`D1`–`D9`) are resolved and implemented.
 
 ---
 
 ## 1. Problem Statement
 
-With [`SPEC-MCP-001`](../../completed/mcp-integration/README.md), [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md), and [`SPEC-TVM-001`](../../completed/table-view-model/README.md) delivered, both humans and AI agents can edit the same Yggdrasil document in real time with 6 theme palettes and flexible table geometry. However, watching live updates in `src/main/resources/static/index.html` reveals four UX gaps:
+With [`SPEC-MCP-001`](../mcp-integration/README.md), [`SPEC-UI-THEME-001`](../ui-themes/README.md), and [`SPEC-TVM-001`](../table-view-model/README.md) delivered, both humans and AI agents can edit the same Yggdrasil document in real time with 6 theme palettes and flexible table geometry. However, watching live updates in `src/main/resources/static/index.html` reveals four UX gaps:
 
 1. **Abrupt full-DOM redraws kill spatial continuity.** `render()` (`index.html:4822`) clears and rebuilds the entire `<tbody>` via `tbody.innerHTML = ''` (`index.html:4838`, `5054`) on every local or remote change. Rows snap instantaneously during inserts, deletes, expand/collapse (currently static `+/−` text at `index.html:4905`), `SWAP_NODES`, and `SET_PARENT`, making it hard to track *what* moved or changed.
 2. **MCP agents are invisible as collaborators.** `DocRoomCoordinator` and the mutation services (`NodeMutationOps`, `RowHeightMutationOps`, `ColumnMutationOps`, `SheetMutationOps`, `BatchMutationService`) persist and broadcast MCP ops (`SET_CELL`, `INSERT_NODE`, etc.), and `DocQueryMcpTools` handles `get_sheet` / `search_nodes`, but emit **zero** `CURSOR` presence frames and attach no broadcast attribution `meta` to op frames.
@@ -25,7 +25,7 @@ With [`SPEC-MCP-001`](../../completed/mcp-integration/README.md), [`SPEC-UI-THEM
 - **Static Peer Highlights (`index.html:1380–1391`, `4794–4820`):** `remotePeers` (`Map<clientId, { user, sheetId, nodeId, col }>`) renders uniform `--peer-default` / `--peer-ring` styling with no deterministic palette, smooth glide, collision stacking, or sheet-tab dots.
 - **Human-Only Cursor Events (`DocWebSocketHandler.java:78–82`):** `CURSOR` messages originate solely from browsers using random `User-NNN` (`index.html:5624`). `DocRoomCoordinator`, mutation services (including `RowHeightMutationOps`), and query services never emit ephemeral MCP `CURSOR` frames; live WS mutation frames carry no actor/batch `meta`.
 - **Edit Protection Quirk (`index.html:5768–5786`):** Remote mutations during `editingCell != null` set `pendingGridRender = true`, but `flushPendingRemoteRenders()` (`index.html:5778–5786`) clears `pendingGridRender` without invoking `render()`.
-- **Cross-Spec Integration (`#3` rollout order):** Consumes `--peer-*` and `--mcp-accent*` tokens and `#viewMenuPopover` (`index.html:2783–2865`) from [`SPEC-UI-THEME-001`](../../completed/ui-themes/README.md) (`#1`); relies on live cell rects and `border-collapse: separate` from [`SPEC-TVM-001`](../../completed/table-view-model/README.md) (`#2`, `D5`); and unblocks [`SPEC-CDT-001`](../expanded-column-data-types/README.md) (`#4`) popover editors (`EC-CDT-21`) by fixing `flushPendingRemoteRenders()` in Phase 1 (`D8`).
+- **Cross-Spec Integration (`#3` rollout order):** Consumes `--peer-*` and `--mcp-accent*` tokens and `#viewMenuPopover` (`index.html:2783–2865`) from [`SPEC-UI-THEME-001`](../ui-themes/README.md) (`#1`); relies on live cell rects and `border-collapse: separate` from [`SPEC-TVM-001`](../table-view-model/README.md) (`#2`, `D5`); and unblocks [`SPEC-CDT-001`](../../draft/expanded-column-data-types/README.md) (`#4`) popover editors (`EC-CDT-21`) by fixing `flushPendingRemoteRenders()` in Phase 1 (`D8`).
 
 ### Architecture Comparison
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph Target["Target State (SPEC-UI-VIS-001 v1.0.0-draft)"]
+    subgraph Target["Target State (SPEC-UI-VIS-001 v1.0.0)"]
         H2["Human Browser A (top-bar alias chip)"] -->|"throttled WS CURSOR (source='ws')"| WSH2["DocWebSocketHandler and DocWsSyncService"]
         MCP2["MCP Client (set_alias -> McpAliasRegistry)"] -->|"POST /mcp (writes + get_sheet/search_nodes)"| SVC2["DocRoomCoordinator, mutation and query services"]
         SVC2 -.->|"ephemeral CURSOR (source='mcp', 4000ms/2500ms TTL)"| WSH2

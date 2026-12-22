@@ -1,6 +1,6 @@
 # 02 — User Stories & Acceptance Criteria
 
-> **Status:** Draft — Ready for Review & Sign-Off (`SPEC-UI-VIS-001`, `1.0.0-draft`). All contracts and acceptance criteria below are frozen awaiting implementation sign-off.
+> **Status:** Delivered (`2026-12-21`) (`SPEC-UI-VIS-001`, `1.0.0`). All contracts and acceptance criteria below reflect the implemented system.
 
 ---
 

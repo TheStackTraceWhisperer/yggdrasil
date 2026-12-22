@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yggdrasil.document.engine.DocRoomEngine;
 import com.yggdrasil.document.engine.op.LayoutBounds;
 import com.yggdrasil.document.model.batch.BatchContext;
+import com.yggdrasil.document.model.presence.PresenceActor;
 import com.yggdrasil.document.model.result.MutationOutcome;
 import com.yggdrasil.document.model.result.ServiceResult;
 import com.yggdrasil.document.mutation.node.guard.NodeRefValidator;
@@ -38,7 +39,7 @@ public class RowHeightMutationOps {
             String nodeId,
             @Nullable Object heightPx,
             @Nullable Long expectedRevision,
-            String actor
+            PresenceActor actor
     ) {
         return coordinator.executeSingleMutation(docId, "set_row_height", expectedRevision, actor,
                 doc -> applySetRowHeight(doc, docId, sheetId, nodeId, heightPx, BatchContext.empty()));

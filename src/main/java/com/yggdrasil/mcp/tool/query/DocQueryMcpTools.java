@@ -1,10 +1,13 @@
 package com.yggdrasil.mcp.tool.query;
 
+import com.yggdrasil.document.model.presence.CursorTarget;
+import com.yggdrasil.document.presence.PresenceEmitter;
 import com.yggdrasil.document.query.DocQueryService;
 import com.yggdrasil.document.query.search.NodeSearchService;
 import com.yggdrasil.document.query.sheet.SheetTreeProjector;
 import com.yggdrasil.error.exception.DocServiceException;
 import com.yggdrasil.mcp.envelope.McpEnvelopeHelper;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.jspecify.annotations.Nullable;
 import org.springaicommunity.mcp.annotation.McpTool;
@@ -26,17 +29,20 @@ public class DocQueryMcpTools {
     private final SheetTreeProjector sheetProjector;
     private final NodeSearchService searchService;
     private final McpEnvelopeHelper envelope;
+    private final PresenceEmitter presenceEmitter;
 
     public DocQueryMcpTools(
             DocQueryService queryService,
             SheetTreeProjector sheetProjector,
             NodeSearchService searchService,
-            McpEnvelopeHelper envelope
+            McpEnvelopeHelper envelope,
+            PresenceEmitter presenceEmitter
     ) {
         this.queryService = queryService;
         this.sheetProjector = sheetProjector;
         this.searchService = searchService;
         this.envelope = envelope;
+        this.presenceEmitter = presenceEmitter;
     }
 
     @McpTool(
@@ -76,6 +82,7 @@ public class DocQueryMcpTools {
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false)
     )
     public CallToolResult getSheet(
+            McpSyncServerExchange exchange,
             @McpToolParam(required = true, description = "Document identifier.") String docId,
             @McpToolParam(required = true, description = "Sheet identifier.") String sheetId,
             @McpToolParam(required = false, description = "Output format: 'tree' (default) or 'flat'.") @Nullable String format,
@@ -86,10 +93,12 @@ public class DocQueryMcpTools {
             @McpToolParam(required = false, description = "Zero-based pagination offset for flat format (default 0).") @Nullable Integer offset
     ) {
         try {
-            return envelope.ok(sheetProjector.getSheet(
+            var res = sheetProjector.getSheet(
                     docId, sheetId, format, rootNodeId, maxDepth, columns,
                     limit == null ? 200 : limit, offset == null ? 0 : offset
-            ));
+            );
+            emitViewing(exchange, docId, sheetId, rootNodeId);
+            return envelope.ok(res);
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -101,6 +110,7 @@ public class DocQueryMcpTools {
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false)
     )
     public CallToolResult searchNodes(
+            McpSyncServerExchange exchange,
             @McpToolParam(required = true, description = "Document identifier.") String docId,
             @McpToolParam(required = true, description = "Sheet identifier.") String sheetId,
             @McpToolParam(required = false, description = "Case-insensitive substring search across cell values.") @Nullable String query,
@@ -111,15 +121,23 @@ public class DocQueryMcpTools {
             @McpToolParam(required = false, description = "Maximum matched nodes to return (default 100, max 500).") @Nullable Integer limit
     ) {
         try {
-            return envelope.ok(searchService.searchNodes(
+            var res = searchService.searchNodes(
                     docId, sheetId, query, filters, parentId,
                     includeAncestors == null || includeAncestors,
                     Boolean.TRUE.equals(onlyInvalid),
                     limit == null ? 100 : limit
-            ));
+            );
+            emitViewing(exchange, docId, sheetId, parentId);
+            return envelope.ok(res);
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
+    }
+
+    private void emitViewing(McpSyncServerExchange exchange, String docId, String sheetId, @Nullable String scopeNodeId) {
+        String targetNodeId = (scopeNodeId != null && !scopeNodeId.isBlank()) ? scopeNodeId.trim() : null;
+        String targetCol = targetNodeId != null ? "name" : null;
+        presenceEmitter.emitMcpReadCursor(docId, envelope.resolveActor(exchange), new CursorTarget(sheetId, targetNodeId, targetCol));
     }
 
     @McpTool(

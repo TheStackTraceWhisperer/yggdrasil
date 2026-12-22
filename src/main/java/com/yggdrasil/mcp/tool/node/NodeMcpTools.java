@@ -58,7 +58,7 @@ public class NodeMcpTools {
     ) {
         try {
             return envelope.ok(nodeOps.setCell(docId, sheetId, nodeId, col, value,
-                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.extractActor(exchange)));
+                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -82,7 +82,7 @@ public class NodeMcpTools {
     ) {
         try {
             return envelope.ok(nodeOps.insertNode(docId, sheetId, name, parentId, afterNodeId, cells,
-                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.extractActor(exchange)));
+                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -102,7 +102,7 @@ public class NodeMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(nodeOps.moveNode(docId, sheetId, nodeId, parentId, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(nodeOps.moveNode(docId, sheetId, nodeId, parentId, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -122,7 +122,7 @@ public class NodeMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(nodeOps.swapNodes(docId, sheetId, nodeIdA, nodeIdB, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(nodeOps.swapNodes(docId, sheetId, nodeIdA, nodeIdB, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -144,7 +144,7 @@ public class NodeMcpTools {
     ) {
         try {
             return envelope.ok(nodeOps.deleteNode(docId, sheetId, nodeId, cascade == null || cascade,
-                    orphanPolicy, expectedRevision, envelope.extractActor(exchange)));
+                    orphanPolicy, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -164,7 +164,7 @@ public class NodeMcpTools {
     ) {
         try {
             return envelope.ok(batchService.batchMutate(docId, BatchOpParser.parse(operations),
-                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.extractActor(exchange)));
+                    Boolean.TRUE.equals(strictValidation), expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -184,7 +184,7 @@ public class NodeMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(rowHeightOps.setRowHeight(docId, sheetId, nodeId, heightPx, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(rowHeightOps.setRowHeight(docId, sheetId, nodeId, heightPx, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }

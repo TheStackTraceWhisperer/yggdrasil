@@ -49,7 +49,7 @@ public class ColumnMcpTools {
     ) {
         try {
             JsonNode schemaNode = schema == null ? null : mapper.valueToTree(schema);
-            return envelope.ok(columnOps.addColumn(docId, sheetId, label, width, schemaNode, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(columnOps.addColumn(docId, sheetId, label, width, schemaNode, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -70,7 +70,7 @@ public class ColumnMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(columnOps.updateColumn(docId, sheetId, colKey, label, width, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(columnOps.updateColumn(docId, sheetId, colKey, label, width, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -90,7 +90,7 @@ public class ColumnMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(columnOps.removeColumn(docId, sheetId, colKey, Boolean.TRUE.equals(purgeCellData), expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(columnOps.removeColumn(docId, sheetId, colKey, Boolean.TRUE.equals(purgeCellData), expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -111,7 +111,7 @@ public class ColumnMcpTools {
     ) {
         try {
             JsonNode schemaNode = schema == null ? null : mapper.valueToTree(schema);
-            return envelope.ok(columnOps.setColumnSchema(docId, sheetId, colKey, schemaNode, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(columnOps.setColumnSchema(docId, sheetId, colKey, schemaNode, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
@@ -130,7 +130,7 @@ public class ColumnMcpTools {
             @McpToolParam(required = false, description = "Optional optimistic concurrency check against current revision.") @Nullable Long expectedRevision
     ) {
         try {
-            return envelope.ok(columnOps.reorderColumns(docId, sheetId, orderedKeys, expectedRevision, envelope.extractActor(exchange)));
+            return envelope.ok(columnOps.reorderColumns(docId, sheetId, orderedKeys, expectedRevision, envelope.resolveActor(exchange)));
         } catch (DocServiceException e) {
             return envelope.error(e);
         }
